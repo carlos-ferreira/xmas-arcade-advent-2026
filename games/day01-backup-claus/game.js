@@ -81,7 +81,7 @@
       this.shakeTimer = 0;
       this.shakeMag = 0;
 
-      this.numPlayers = (this.input.isTouchDevice || this.input.isDeckMode) ? 1 : 2;
+      this.numPlayers = 1;
       this.p1Choice = 1; // Snowman
       this.p2Choice = 2; // Elf
       this.startStageIdx = 0;
@@ -336,14 +336,15 @@
         attackJust = pressed.has('KeyF') || pressed.has('KeyG') || !!tp.attack || (solo && (pressed.has('KeyJ') || pressed.has('KeyX') || pressed.has('ShiftLeft') || pressed.has('ShiftRight') || pressed.has('Enter')));
         dropJust = !!tp.drop;
       } else {
-        left = down.has('ArrowLeft');
-        right = down.has('ArrowRight');
-        up = down.has('ArrowUp');
-        downKey = down.has('ArrowDown');
-        jumpHeld = down.has('ArrowUp') || down.has('ShiftRight') || down.has('Slash');
-        jumpJust = pressed.has('ArrowUp') || pressed.has('ShiftRight') || pressed.has('Slash');
-        attackHeld = down.has('KeyK') || down.has('KeyL') || down.has('Enter') || down.has('Numpad0') || down.has('Period');
-        attackJust = pressed.has('KeyK') || pressed.has('KeyL') || pressed.has('Enter') || pressed.has('Numpad0') || pressed.has('Period');
+        const kbOk = (code) => !this.input.isKeyboardMirroringPad0(code);
+        left = down.has('ArrowLeft') && kbOk('ArrowLeft');
+        right = down.has('ArrowRight') && kbOk('ArrowRight');
+        up = down.has('ArrowUp') && kbOk('ArrowUp');
+        downKey = down.has('ArrowDown') && kbOk('ArrowDown');
+        jumpHeld = (down.has('ArrowUp') && kbOk('ArrowUp')) || down.has('ShiftRight') || down.has('Slash');
+        jumpJust = (pressed.has('ArrowUp') && kbOk('ArrowUp')) || pressed.has('ShiftRight') || pressed.has('Slash');
+        attackHeld = down.has('KeyK') || down.has('KeyL') || (down.has('Enter') && kbOk('Enter')) || down.has('Numpad0') || down.has('Period');
+        attackJust = pressed.has('KeyK') || pressed.has('KeyL') || (pressed.has('Enter') && kbOk('Enter')) || pressed.has('Numpad0') || pressed.has('Period');
       }
 
       const pad = this.input.padStates[pIdx];

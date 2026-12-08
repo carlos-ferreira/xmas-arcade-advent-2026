@@ -248,10 +248,11 @@
         slideHeld = down.has('KeyS') || !!td.slide || !!td.down || (solo && down.has('ArrowDown'));
         tossJust = pressed.has('KeyF') || pressed.has('KeyX') || !!tp.toss || (solo && (pressed.has('Enter') || pressed.has('KeyJ')));
       } else {
-        jumpHeld = down.has('ArrowUp') || down.has('ShiftRight') || down.has('Slash');
-        jumpJust = pressed.has('ArrowUp') || pressed.has('ShiftRight') || pressed.has('Slash');
-        slideHeld = down.has('ArrowDown');
-        tossJust = pressed.has('KeyK') || pressed.has('KeyL') || pressed.has('Enter') || pressed.has('Numpad0');
+        const kbOk = (code) => !this.input.isKeyboardMirroringPad0(code);
+        jumpHeld = (down.has('ArrowUp') && kbOk('ArrowUp')) || down.has('ShiftRight') || down.has('Slash');
+        jumpJust = (pressed.has('ArrowUp') && kbOk('ArrowUp')) || pressed.has('ShiftRight') || pressed.has('Slash');
+        slideHeld = down.has('ArrowDown') && kbOk('ArrowDown');
+        tossJust = pressed.has('KeyK') || pressed.has('KeyL') || (pressed.has('Enter') && kbOk('Enter')) || pressed.has('Numpad0');
       }
 
       const pad = this.input.padStates[pIdx];

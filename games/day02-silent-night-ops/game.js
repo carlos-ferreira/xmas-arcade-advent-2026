@@ -351,16 +351,17 @@
         interactHeld = up || down.has('KeyE') || !!td.interact;
         interactJust = pressed.has('KeyW') || pressed.has('KeyE') || (solo && pressed.has('ArrowUp')) || !!tp.interact;
       } else {
-        left = down.has('ArrowLeft');
-        right = down.has('ArrowRight');
-        up = down.has('ArrowUp');
-        downKey = down.has('ArrowDown');
+        const kbOk = (code) => !this.input.isKeyboardMirroringPad0(code);
+        left = down.has('ArrowLeft') && kbOk('ArrowLeft');
+        right = down.has('ArrowRight') && kbOk('ArrowRight');
+        up = down.has('ArrowUp') && kbOk('ArrowUp');
+        downKey = down.has('ArrowDown') && kbOk('ArrowDown');
         crouch = downKey || down.has('ShiftRight');
         jumpHeld = down.has('Slash') || down.has('Numpad0');
         jumpJust = pressed.has('Slash') || pressed.has('Numpad0');
-        gadgetJust = pressed.has('KeyK') || pressed.has('Enter');
+        gadgetJust = pressed.has('KeyK') || (pressed.has('Enter') && kbOk('Enter'));
         interactHeld = up || down.has('Period');
-        interactJust = pressed.has('ArrowUp') || pressed.has('Period');
+        interactJust = (pressed.has('ArrowUp') && kbOk('ArrowUp')) || pressed.has('Period');
       }
 
       const pad = this.input.padStates[pIdx];

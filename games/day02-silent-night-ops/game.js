@@ -386,7 +386,7 @@
         index: idx, isElf: idx === 1, label: idx === 0 ? 'SANTA' : 'ELF',
         badgeColor: idx === 0 ? '#3dff72' : '#6be6ff',
         x: ch.x - 7 + idx * 14, y: house.floors[ch.floor].y - 16, w: 14, h: 16, vx: 0, vy: 0,
-        facing: 1, floor: ch.floor, onGround: true, onStairs: false,
+        facing: 1, floor: ch.floor, onGround: true, onStairs: false, activeStair: null,
         crouching: false, hidden: false, stuffedTimer: 0, invuln: 1.5,
         hearts: 3, maxHearts: 3, alive: true, animTime: 0,
         activeGadget: 0, gadgets: Object.assign({}, house.gadgets),
@@ -549,21 +549,37 @@
       if (moveX !== 0) p.facing = moveX;
 
       const cx = p.x + p.w / 2, feetY = p.y + p.h;
-      let stairHit = null;
-      for (const st of this.house.stairs) {
-        const topY = this.house.floors[st.topFloor].y, botY = this.house.floors[st.botFloor].y;
-        if (cx >= st.x - 8 && cx <= st.x + st.w + 8 && feetY >= topY - 4 && feetY <= botY + 6) {
-          const cand = { st, topY, botY, centerX: st.x + st.w / 2 };
-          if (!stairHit) stairHit = cand;
-          if ((inp.up && feetY > topY + 4) || (inp.down && feetY < botY - 4)) { stairHit = cand; break; }
+      if (!p.onStairs) {
+        let stairHit = null;
+        for (const st of this.house.stairs) {
+          const topY = this.house.floors[st.topFloor].y, botY = this.house.floors[st.botFloor].y;
+          if (cx >= st.x - 8 && cx <= st.x + st.w + 8 && feetY >= topY - 4 && feetY <= botY + 6) {
+            const cand = { st, topY, botY, centerX: st.x + st.w / 2 };
+            if (!stairHit) stairHit = cand;
+            if ((inp.up && feetY > topY + 4) || (inp.down && feetY < botY - 4)) { stairHit = cand; break; }
+          }
+        }
+        if (stairHit) {
+          if (inp.up && feetY > stairHit.topY + 4) {
+            p.onStairs = true; p.activeStair = stairHit.st; p.onGround = false; p.crouching = false; p.h = 16; p.vy = 0;
+          } else if (inp.down && feetY < stairHit.botY - 4) {
+            p.onStairs = true; p.activeStair = stairHit.st; p.onGround = false; p.crouching = false; p.h = 16; p.vy = 0; p.y += 2;
+          }
         }
       }
 
-      if (!p.onStairs && stairHit) {
-        if (inp.up && feetY > stairHit.topY + 4) {
-          p.onStairs = true; p.onGround = false; p.crouching = false; p.h = 16; p.vy = 0;
-        } else if (inp.down && feetY < stairHit.botY - 4) {
-          p.onStairs = true; p.onGround = false; p.crouching = false; p.h = 16; p.vy = 0; p.y += 2;
+      if (p.onStairs) {
+        const st = p.activeStair;
+        if (!st) {
+          p.onStairs = false;
+        } else {
+          const topY = this.house.floors[st.topFloor].y, botY = this.house.floors[st.botFloor].y;
+          const curFeetY = p.y + p.h;
+          if (moveX !== 0 && !inp.down && curFeetY <= topY + 4) {
+            p.y = topY - p.h; p.floor = st.topFloor; p.onStairs = false; p.activeStair = null; p.onGround = true; p.vy = 0;
+          } else if (moveX !== 0 && !inp.up && curFeetY >= botY - 8) {
+            p.y = botY - p.h; p.floor = st.botFloor; p.onStairs = false; p.activeStair = null; p.onGround = true; p.vy = 0;
+          }
         }
       }
 
@@ -576,17 +592,42 @@
       if (p.stuffedTimer > 0) baseSpeed *= 0.65;
 
       if (p.onStairs) {
-        if (!stairHit) {
-          p.onStairs = false;
+        const st = p.activeStair;
+        const topY = this.house.floors[st.topFloor].y, botY = this.house.floors[st.botFloor].y;
+        const centerX = st.x + st.w / 2;
+        const railMinX = Math.min(st.x + 2, centerX - p.w / 2);
+        const railMaxX = Math.max(st.x + st.w - p.w - 2, centerX - p.w / 2);
+        const climbSpd = p.isElf ? 96 : 82;
+        p.vy = inp.up ? -climbSpd : inp.down ? climbSpd : 0;
+        p.y = clamp(p.y + p.vy * dt, topY - p.h, botY - p.h);
+
+        const prevX = p.x;
+        if (inp.up || inp.down) {
+          p.x += (centerX - (p.x + p.w / 2)) * Math.min(1, dt * 12);
+        } else if (p.x < railMinX || p.x > railMaxX) {
+          p.x += (clamp(p.x, railMinX, railMaxX) - p.x) * Math.min(1, dt * 12);
+        } else if (moveX !== 0) {
+          p.x = clamp(p.x + moveX * baseSpeed * 0.35 * dt, railMinX, railMaxX);
+        }
+        p.vx = (p.x - prevX) / dt;
+
+        if (p.y + p.h <= topY + 1 && inp.up) {
+          p.y = topY - p.h; p.floor = st.topFloor; p.onStairs = false; p.activeStair = null; p.onGround = true; p.vy = 0;
+        } else if (p.y + p.h >= botY && inp.down) {
+          p.y = botY - p.h; p.floor = st.botFloor; p.onStairs = false; p.activeStair = null; p.onGround = true; p.vy = 0;
+        } else if (inp.jumpJust) {
+          p.onStairs = false; p.activeStair = null;
+          if (p.y + p.h <= topY + 6) {
+            p.floor = st.topFloor; p.y = topY - p.h; p.vy = -210;
+          } else {
+            p.floor = st.botFloor;
+            const botCeil = this.house.floors[st.botFloor].ceilY + 2;
+            if (p.y < botCeil) { p.y = botCeil; p.vy = 0; }
+            else p.vy = -175;
+          }
+          p.coyote = 0; p.jumpBuffer = 0;
+          Audio.sfx.jump();
         } else {
-          p.vx = moveX * baseSpeed * 0.65;
-          const climbSpd = p.isElf ? 96 : 82;
-          p.vy = inp.up ? -climbSpd : inp.down ? climbSpd : 0;
-          if (inp.up || inp.down) p.x += (stairHit.centerX - (p.x + p.w / 2)) * Math.min(1, dt * 10);
-          p.x += p.vx * dt; p.y += p.vy * dt;
-          if (p.y + p.h <= stairHit.topY + 1 && inp.up) { p.y = stairHit.topY - p.h; p.floor = stairHit.st.topFloor; p.onStairs = false; p.onGround = true; }
-          else if (p.y + p.h >= stairHit.botY && inp.down) { p.y = stairHit.botY - p.h; p.floor = stairHit.st.botFloor; p.onStairs = false; p.onGround = true; }
-          else if (inp.jumpJust) { p.onStairs = false; p.vy = -210; Audio.sfx.jump(); }
           p.floor = this.findFloorForY(p.y + p.h);
         }
       } else {
@@ -876,7 +917,7 @@
         if (p.hearts <= 0) p.alive = false;
         else {
           const ch = this.house.chimney;
-          p.x = ch.x - 7 + idx * 14; p.y = this.house.floors[ch.floor].y - 16; p.floor = ch.floor; p.onStairs = false; p.invuln = 2.0;
+          p.x = ch.x - 7 + idx * 14; p.y = this.house.floors[ch.floor].y - 16; p.floor = ch.floor; p.onStairs = false; p.activeStair = null; p.invuln = 2.0;
         }
       });
       if (this.players.every((p) => !p.alive)) { this.state = 'busted'; Audio.stopBgm(); Audio.sfx.gameOver(); this.notifyUI(); }

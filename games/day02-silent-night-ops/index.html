@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DAY 02: SILENT NIGHT OPS — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c1324'/%3E%3Crect x='2' y='6' width='12' height='5' rx='1' fill='%23158f38'/%3E%3Ccircle cx='5.5' cy='8.5' r='2' fill='%233dff72'/%3E%3Ccircle cx='10.5' cy='8.5' r='2' fill='%233dff72'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="sprites.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'silent-night-ops',
+      title: 'SILENT NIGHT OPS',
+      subtitle: 'DAY 02 &bull; TACTICAL SANTA STEALTH',
+      themeClass: 'theme-stealth',
+      frameClass: 'frame-stealth',
+      touchPrimary: { action: 'gadget', label: 'TREAT', sub: 'X3' },
+      touchJump: { action: 'jump', label: 'JUMP', sub: 'HOP' },
+      touchPills: [
+        { action: 'cycle', label: 'NEXT GEAR' },
+        { action: 'interact', label: 'GIFT / ACT' },
+      ],
+      mobileTip: 'Hold &#9660; behind couches to HIDE &bull; Hold GIFT/ACT at trees &bull; Use stairs with &#9650;/&#9660;!',
+      deckStrip: [
+        ['A', 'Jump'],
+        ['X / RB', 'Use Gadget'],
+        ['LB', 'Next Gadget'],
+        ['Y / &uarr;', 'Gift / Fuse / Door'],
+        ['B / &darr;', 'Sneak & Hide'],
+        ['MENU', 'Pause'],
+      ],
+      cards: [
+        {
+          cls: 'stealth',
+          title: 'Stealth &amp; Delivery',
+          lines: [
+            'Move / Stairs: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrows',
+            'Jump LEGOs &amp; Roombas: <kbd>Space</kbd> &bull; Sneak / Hide: <kbd>S</kbd> or <kbd>Shift</kbd>',
+            'Drop Gift / Fuse Box / Door: hold <kbd>W</kbd> or <kbd>E</kbd>',
+          ],
+        },
+        {
+          cls: 'gadgets',
+          title: 'Tactical Gadget Belt',
+          lines: [
+            'Use Gadget: <kbd>F</kbd> or <kbd>X</kbd> &bull; Switch: <kbd>Q</kbd> or <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>',
+            '<strong>[1] TREAT:</strong> Lures dogs &bull; <strong>[2] EMP:</strong> Zaps lasers/cams',
+            '<strong>[3] SMOKE:</strong> Instant cover cloud (2P Elf: Arrows + <kbd>K</kbd>/<kbd>L</kbd>)',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'Ghost Claus Tips',
+          lines: [
+            'Hold <strong>Crouch</strong> behind green couches to hide from cones and tiptoe silently across amber squeaky planks!',
+            'Close doors behind you to block sightlines, grab cookies for refills, then exfil up the chimney!',
+          ],
+        },
+      ],
+      createGame(canvas, shell) {
+        return new window.SilentNightGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

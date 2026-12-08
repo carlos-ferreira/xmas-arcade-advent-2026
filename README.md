@@ -1,0 +1,18 @@
+# Xmas Advent Arcade
+
+30 knitted retro Christmas mini-games in a single Advent Calendar Hub—playable on **Steam Deck Gaming Mode**, **Mobile (portrait & landscape)**, and **Desktop** with zero build step.
+
+## Games Unlocked So Far
+- **Day 01 — Backup Claus:** 1–2P *Snow Bros.*-style snowball bowling co-op arcade
+- **Day 02 — Silent Night Ops:** 1–2P *Door Kickers*-style cutaway stealth Santa delivery
+- **Day 03 — Rooftop Rush:** 1–2P endless rooftop parkour & chimney present runner
+
+## Playing
+- **Desktop / Local:** Open `index.html` directly in any browser (or serve with `python3 -m http.server 4180`).
+- **Steam Deck (Auto-Updating):** See [STEAM_DECK.md](STEAM_DECK.md) — clone once, add `launch-steamdeck.sh` to Steam once, and every time you press **Play** it automatically runs `git pull --ff-only` before launching!
+- **Mobile / Phone:** Enable GitHub Pages (`Settings → Pages → main / root`) to play on any phone or tablet from one link.
+
+## Adding a New Day (Days 4–30)
+1. Create `games/dayXX-<slug>/` with an `index.html` calling `XmasShell.mount(...)` and your game script(s) using `core/`.
+2. Register the day in `manifest.js`.
+3. `git add . && git commit -m "Add Day XX" && git push` — the Steam Deck pulls it automatically on next Play!

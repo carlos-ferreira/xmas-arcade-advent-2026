@@ -1,0 +1,55 @@
+(function (global) {
+  'use strict';
+
+  // Single registry for all 30 Christmas Advent Calendar games!
+  // To ship a new day: drop a folder in games/dayXX-slug/ and add its entry below.
+  const READY_GAMES = {
+    1: {
+      id: 'backup-claus',
+      title: 'BACKUP CLAUS',
+      genre: '1P / 2P SNOWBALL ARCADE',
+      accent: '#d92128',
+      icon: 'SNOWMAN',
+      path: 'games/day01-backup-claus/index.html',
+      players: '1-2P',
+    },
+    2: {
+      id: 'silent-night-ops',
+      title: 'SILENT NIGHT OPS',
+      genre: 'TACTICAL SANTA STEALTH',
+      accent: '#1fa845',
+      icon: 'NVG SANTA',
+      path: 'games/day02-silent-night-ops/index.html',
+      players: '1-2P',
+    },
+    3: {
+      id: 'rooftop-rush',
+      title: 'ROOFTOP RUSH',
+      genre: 'ENDLESS ROOFTOP RUNNER',
+      accent: '#ffd13b',
+      icon: 'RUN SANTA',
+      path: 'games/day03-rooftop-rush/index.html',
+      players: '1-2P',
+    },
+  };
+
+  const DAYS = [];
+  for (let day = 1; day <= 30; day++) {
+    const entry = READY_GAMES[day];
+    if (entry) {
+      DAYS.push(Object.assign({ day, ready: true }, entry));
+    } else {
+      DAYS.push({
+        day,
+        ready: false,
+        id: `day-${String(day).padStart(2, '0')}`,
+        title: 'WRAPPED GIFT',
+        genre: 'COMING SOON',
+        accent: '#28395e',
+        players: '',
+      });
+    }
+  }
+
+  global.XmasAdventManifest = { DAYS };
+})(window);

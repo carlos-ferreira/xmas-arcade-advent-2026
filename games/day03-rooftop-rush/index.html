@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DAY 03: ROOFTOP RUSH — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b1326'/%3E%3Crect x='2' y='10' width='12' height='4' fill='%23f7f8fc'/%3E%3Crect x='10' y='5' width='4' height='5' fill='%23c83b2b'/%3E%3Crect x='4' y='5' width='4' height='5' fill='%23d92128'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'rooftop-rush',
+      title: 'ROOFTOP RUSH',
+      subtitle: 'DAY 03 &bull; ENDLESS ROOFTOP GIFT RUNNER &bull; 1P / 2P',
+      touchPrimary: { action: 'toss', label: 'GIFT', sub: 'TOSS' },
+      touchJump: { action: 'jump', label: 'JUMP', sub: '2X AIR' },
+      touchPills: [{ action: 'slide', label: 'SLIDE &#9660;' }],
+      mobileTip: 'Tap JUMP twice to double-jump gaps &bull; Tap GIFT to drop presents down chimneys &bull; Hold SLIDE under lights!',
+      deckStrip: [
+        ['A', 'Jump / 2x Jump'],
+        ['X / RB', 'Toss Gift'],
+        ['B / LB / &darr;', 'Belly Slide'],
+        ['MENU', 'Pause'],
+        ['VIEW', 'Knit Weave'],
+        ['2P PAD', 'Press Start to Join'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Santa Controls',
+          lines: [
+            'Jump / Double Jump: <kbd>Space</kbd> or <kbd>W</kbd> or <kbd>&uarr;</kbd>',
+            'Toss Present into Chimney: <kbd>F</kbd>, <kbd>X</kbd>, or <kbd>Enter</kbd>',
+            'Belly Slide (under wires/drones): hold <kbd>S</kbd> or <kbd>&darr;</kbd>',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Elf Co-op Race',
+          lines: [
+            'Jump / Double Jump: <kbd>&uarr;</kbd> or <kbd>R-Shift</kbd>',
+            'Toss Present: <kbd>K</kbd> or <kbd>L</kbd> &bull; Slide: <kbd>&darr;</kbd>',
+            'Toggle <strong>2P</strong> on Title or press <kbd>K</kbd> / 2P <strong>Start</strong>!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'Streak &amp; Power-Up Tips',
+          lines: [
+            'Drop gifts into glowing brick chimneys to build up to a <strong>10X STREAK</strong>!',
+            'Grab <strong>Hot Cocoa</strong> for a shield &amp; <strong>Golden Bells</strong> for <strong>SLEIGH GLIDE</strong>!',
+          ],
+        },
+      ],
+      createGame(canvas, shell) {
+        return new window.RooftopRushGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

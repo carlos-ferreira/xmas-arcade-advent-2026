@@ -1,0 +1,330 @@
+:root {
+  --navy-bg: #080d18;
+  --navy-card: #111a2e;
+  --navy-locked: #0d1424;
+  --red: #d92128;
+  --green: #1fa845;
+  --gold: #ffd13b;
+  --cyan: #6be6ff;
+  --white: #f7f8fc;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  min-height: 100%;
+  background: var(--navy-bg);
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    radial-gradient(circle at 50% 0%, #172545 0%, var(--navy-bg) 68%);
+  color: var(--white);
+  font-family: 'Courier New', Consolas, monospace;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  user-select: none;
+}
+
+.hub-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.candy-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--red) 0px,
+    var(--red) 12px,
+    var(--white) 12px,
+    var(--white) 24px
+  );
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--navy-card);
+  border: 2px solid #304570;
+  border-radius: 8px;
+}
+
+.hub-title h1 {
+  color: var(--gold);
+  font-size: clamp(1.15rem, 2.6vw, 1.7rem);
+  letter-spacing: 0.08em;
+  text-shadow: 2px 2px 0 #7a1418;
+}
+
+.hub-title p {
+  color: #9cb2db;
+  font-size: 0.8rem;
+  margin-top: 3px;
+}
+
+.hub-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stat-pill {
+  background: #182542;
+  border: 2px solid #3c5385;
+  border-radius: 6px;
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.stat-pill strong {
+  color: var(--gold);
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 104px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 2px solid #263659;
+  background: var(--navy-locked);
+  color: var(--white);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.12s, box-shadow 0.12s;
+  overflow: hidden;
+}
+
+.door.ready {
+  background: linear-gradient(160deg, #1a2747 0%, #10192e 100%);
+  border-color: #4c6aa6;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.door.ready::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--accent, var(--red));
+}
+
+.door.locked {
+  opacity: 0.62;
+  cursor: default;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 46%,
+      rgba(217, 33, 40, 0.18) 46%,
+      rgba(217, 33, 40, 0.18) 54%,
+      transparent 54%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0px,
+      transparent 44%,
+      rgba(255, 209, 59, 0.14) 44%,
+      rgba(255, 209, 59, 0.14) 56%,
+      transparent 56%
+    ),
+    var(--navy-locked);
+}
+
+.door:hover.ready,
+.door.selected {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(255, 209, 59, 0.45), 0 10px 22px rgba(0, 0, 0, 0.55);
+  opacity: 1;
+}
+
+.door-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.day-num {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.door.locked .day-num {
+  color: #6b7ea6;
+}
+
+.players-badge {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(107, 230, 255, 0.14);
+  border: 1px solid rgba(107, 230, 255, 0.4);
+  color: var(--cyan);
+}
+
+.door-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-top: 6px;
+  line-height: 1.25;
+}
+
+.door.locked .door-title {
+  color: #66789c;
+  font-size: 0.74rem;
+}
+
+.door-genre {
+  font-size: 0.64rem;
+  color: #9cb2db;
+  margin-top: 3px;
+}
+
+.door-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.68rem;
+  color: #b7c8ea;
+}
+
+.stars {
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+
+.hub-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 8px 12px;
+  background: var(--navy-card);
+  border: 2px solid #263659;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  color: #9cb2db;
+}
+
+.keycap {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #1c2947;
+  border: 1px solid #526da6;
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 0.72rem;
+}
+
+.toast {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1b2847;
+  border: 2px solid var(--gold);
+  color: var(--white);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s;
+  z-index: 40;
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+/* Steam Deck 1280x800 compact fit — all 30 doors fit on one screen with zero scroll! */
+body.deck-mode {
+  height: 100dvh;
+  overflow: hidden;
+  padding: 8px 14px;
+}
+
+body.deck-mode .hub-shell {
+  height: 100%;
+  gap: 8px;
+}
+
+body.deck-mode .hub-header {
+  padding: 8px 14px;
+}
+
+body.deck-mode .calendar-grid {
+  flex: 1 1 auto;
+  gap: 7px;
+}
+
+body.deck-mode .door {
+  min-height: 0;
+  padding: 7px 9px;
+}
+
+body.deck-mode .door-title {
+  font-size: 0.8rem;
+  margin-top: 3px;
+}
+
+@media (max-width: 960px) {
+  .calendar-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .calendar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .door {
+    min-height: 94px;
+  }
+}

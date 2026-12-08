@@ -1,0 +1,201 @@
+(function (global) {
+  'use strict';
+
+  // Declarative arcade cabinet shell — builds toolbar, 16:9 knitted canvas, mobile touch pad,
+  // Steam Deck 16:10 button strip, and desktop controls legend for ANY Advent Calendar game!
+  function mount(config) {
+    const Audio = global.XmasAudio;
+    const Storage = global.XmasStorage;
+    const params = new URLSearchParams(global.location ? global.location.search : '');
+    const isDeck = params.has('deck') || params.has('kiosk');
+    const hubHref = (config.hubUrl || '../../index.html') + (isDeck ? '?deck=1' : '');
+
+    document.body.classList.add('pad-auto');
+    if (config.themeClass) document.body.classList.add(config.themeClass);
+    if (isDeck) document.body.classList.add('deck-mode');
+
+    const root = document.getElementById('game-root') || document.body;
+
+    const primaryAction = config.touchPrimary || { action: 'attack', label: 'ATK', sub: 'HOLD' };
+    const jumpAction = config.touchJump || { action: 'jump', label: 'JUMP', sub: 'TAP' };
+    const pills = config.touchPills || [];
+
+    const pillsHtml = pills.length
+      ? `<div class="action-pill-row">${pills.map((p) =>
+          `<button class="touch-pill" type="button" data-action="${p.action}">${p.label}</button>`
+        ).join('')}</div>`
+      : '';
+
+    const deckHtml = (config.deckStrip || []).map(([cap, txt]) =>
+      `<span class="pill"><span class="keycap">${cap}</span> ${txt}</span>`
+    ).join('');
+
+    const cardsHtml = (config.cards || []).map((c) =>
+      `<article class="card ${c.cls || ''}"><h2>${c.title}</h2>${c.lines.map((l) => `<p>${l}</p>`).join('')}</article>`
+    ).join('');
+
+    root.innerHTML = `
+      <main class="cabinet">
+        <header class="toolbar">
+          <div class="brand">
+            <a class="btn btn-hub" href="${hubHref}" title="Back to Advent Calendar">&larr; CALENDAR</a>
+            <span class="brand-title">${config.title}</span>
+            <span class="brand-sub">${config.subtitle || ''}</span>
+          </div>
+          <div class="toolbar-actions">
+            <button class="btn" id="btn-pad" type="button">PAD: AUTO</button>
+            <button class="btn" id="btn-knit" type="button">KNIT: FULL</button>
+            <button class="btn" id="btn-bgm" type="button">MUSIC: ON</button>
+            <button class="btn" id="btn-mute" type="button">SOUND: ON</button>
+            <button class="btn" id="btn-pause" type="button">PAUSE</button>
+            <button class="btn" id="btn-full" type="button">FULL</button>
+          </div>
+        </header>
+
+        <div class="stage-wrap">
+          <section class="screen-frame ${config.frameClass || ''}" id="screen-frame">
+            <div class="screen-inner">
+              <canvas id="game-canvas" width="1440" height="810" aria-label="${config.title} Arcade Screen"></canvas>
+            </div>
+          </section>
+
+          <section class="touch-pad" id="touch-pad" aria-label="Mobile Touch Controls">
+            <div class="dpad" data-role="dpad" role="group" aria-label="Directional Pad">
+              <div class="dpad-arm dpad-up" data-dir="up">&#9650;</div>
+              <div class="dpad-arm dpad-down" data-dir="down">&#9660;</div>
+              <div class="dpad-arm dpad-left" data-dir="left">&#9664;</div>
+              <div class="dpad-arm dpad-right" data-dir="right">&#9654;</div>
+              <div class="dpad-nub" data-role="nub"></div>
+            </div>
+
+            <div class="action-cluster">
+              <div class="action-main-row">
+                <button class="touch-btn touch-btn-primary" type="button" data-action="${primaryAction.action}">
+                  <span id="touch-primary-label">${primaryAction.label}</span>
+                  <small id="touch-primary-sub">${primaryAction.sub || ''}</small>
+                </button>
+                <button class="touch-btn touch-btn-jump" type="button" data-action="${jumpAction.action}">
+                  <span>${jumpAction.label}</span>
+                  <small>${jumpAction.sub || ''}</small>
+                </button>
+              </div>
+              ${pillsHtml}
+            </div>
+          </section>
+        </div>
+
+        <p class="mobile-tip">${config.mobileTip || ''}</p>
+        <footer class="deck-strip" aria-label="Steam Deck Controls">${deckHtml}</footer>
+        <section class="controls-grid" aria-label="Controls and Tips">${cardsHtml}</section>
+      </main>
+    `;
+
+    const canvas = document.getElementById('game-canvas');
+    const frame = document.getElementById('screen-frame');
+    const btnPad = document.getElementById('btn-pad');
+    const btnKnit = document.getElementById('btn-knit');
+    const btnBgm = document.getElementById('btn-bgm');
+    const btnMute = document.getElementById('btn-mute');
+    const btnPause = document.getElementById('btn-pause');
+    const btnFull = document.getElementById('btn-full');
+    const primaryLabelEl = document.getElementById('touch-primary-label');
+    const primarySubEl = document.getElementById('touch-primary-sub');
+
+    const shellApi = {
+      canvas,
+      hubHref,
+      goHome() {
+        global.location.href = hubHref;
+      },
+      setPrimaryTouchLabel(label, sub) {
+        if (primaryLabelEl && label !== undefined) primaryLabelEl.textContent = label;
+        if (primarySubEl && sub !== undefined) primarySubEl.textContent = sub;
+      },
+    };
+
+    const game = config.createGame(canvas, shellApi);
+    global.__xmasGame = game;
+
+    // Restore knit preference from shared storage
+    if (Storage && game && typeof game.knitMode === 'string') {
+      const saved = Storage.getPrefs();
+      if (saved.knitMode) game.knitMode = saved.knitMode;
+    }
+
+    if (game && game.input) {
+      global.XmasTouch.setup(game.input, document.getElementById('touch-pad'));
+    }
+
+    const padModes = ['auto', 'on', 'off'];
+    let padModeIdx = 0;
+    function applyPadMode() {
+      const m = padModes[padModeIdx];
+      document.body.classList.remove('pad-auto', 'pad-on', 'pad-off');
+      document.body.classList.add('pad-' + m);
+      btnPad.textContent = 'PAD: ' + m.toUpperCase();
+    }
+
+    function syncUI(extra) {
+      const deckActive = Boolean(game && game.input && game.input.isDeckMode);
+      const padActive = Boolean(game && game.input && game.input.gamepadActive);
+      document.body.classList.toggle('deck-mode', deckActive);
+      document.body.classList.toggle('gamepad-active', padActive);
+      if (game && game.knitMode) btnKnit.textContent = 'KNIT: ' + game.knitMode.toUpperCase();
+      btnBgm.textContent = 'MUSIC: ' + (Audio.bgmEnabled ? 'ON' : 'OFF');
+      btnMute.textContent = 'SOUND: ' + (Audio.muted ? 'OFF' : 'ON');
+      btnPause.textContent = game && game.state === 'paused' ? 'RESUME' : 'PAUSE';
+      if (extra && extra.primaryLabel) {
+        shellApi.setPrimaryTouchLabel(extra.primaryLabel, extra.primarySub);
+      }
+    }
+
+    if (game) game.onStateChange = syncUI;
+    applyPadMode();
+    syncUI();
+
+    btnPad.addEventListener('click', () => {
+      padModeIdx = (padModeIdx + 1) % padModes.length;
+      applyPadMode();
+    });
+
+    btnKnit.addEventListener('click', () => {
+      if (game && typeof game.cycleKnitMode === 'function') {
+        const next = game.cycleKnitMode();
+        if (Storage) Storage.savePrefs({ knitMode: next });
+        syncUI();
+      }
+    });
+
+    btnBgm.addEventListener('click', () => {
+      Audio.unlock();
+      Audio.toggleBgm();
+      syncUI();
+    });
+
+    btnMute.addEventListener('click', () => {
+      Audio.unlock();
+      Audio.toggleMute();
+      syncUI();
+    });
+
+    btnPause.addEventListener('click', () => {
+      if (game && typeof game.togglePause === 'function') {
+        game.togglePause();
+        syncUI();
+      }
+    });
+
+    btnFull.addEventListener('click', () => {
+      const target = document.documentElement;
+      if (!document.fullscreenElement) {
+        (target.requestFullscreen || frame.requestFullscreen || canvas.requestFullscreen).call(target).catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    return { game, shell: shellApi };
+  }
+
+  global.XmasShell = { mount };
+})(window);

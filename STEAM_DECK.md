@@ -8,14 +8,14 @@ Clone this repo **once** on your Steam Deck and add `launch-steamdeck.sh` as a s
 2. **Open Konsole** and clone your repo:
    ```bash
    mkdir -p ~/Games
-   git clone <YOUR_REPO_URL> ~/Games/xmas-advent-arcade
-   chmod +x ~/Games/xmas-advent-arcade/launch-steamdeck.sh
+   git clone <YOUR_REPO_URL> ~/Games/xmas-arcade-advent-2026
+   chmod +x ~/Games/xmas-arcade-advent-2026/launch-steamdeck.sh
    ```
    *(If your repo is private, clone with a GitHub personal access token or SSH key—or make the repo public so `git pull` needs zero credentials and you can also enable GitHub Pages for phones!)*
 3. **Add to Steam once:**
    - Open Steam (Desktop Mode) → **Games → Add a Non-Steam Game to My Library...**
-   - Click **Browse...**, switch filter to **All Files**, select `~/Games/xmas-advent-arcade/launch-steamdeck.sh`, and click **Add Selected Programs**.
-   - Rename the shortcut to **Xmas Advent Arcade**.
+   - Click **Browse...**, switch filter to **All Files**, select `~/Games/xmas-arcade-advent-2026/launch-steamdeck.sh`, and click **Add Selected Programs**.
+   - Rename the shortcut to **Xmas Arcade Advent 2026**.
 4. **Switch back to Gaming Mode** and launch!
    - Keep the default **Gamepad with Joystick Trackpad** controller layout.
    - Use **D-Pad / Left Stick + A** to pick a day; press **B** on any game's Title screen to jump back to the 30-door calendar.

@@ -1,4 +1,4 @@
-# Xmas Advent Arcade
+# Xmas Arcade Advent 2026
 
 30 knitted retro Christmas mini-games in a single Advent Calendar Hub—playable on **Steam Deck Gaming Mode**, **Mobile (portrait & landscape)**, and **Desktop** with zero build step.
 

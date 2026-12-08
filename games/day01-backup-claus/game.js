@@ -29,7 +29,36 @@
     frybox:     { w: 16, h: 13, speed: 34, maxEncase: 3, score: 450,  flying: false, shoots: 'fry' },
     pizza:      { w: 16, h: 12, speed: 56, maxEncase: 3, score: 500,  flying: true },
     soda:       { w: 16, h: 14, speed: 52, maxEncase: 3, score: 450,  flying: false, shoots: 'soda' },
-    megaburger: { w: 26, h: 21, speed: 38, maxEncase: 4, score: 2500, flying: false, boss: true, maxHp: 5 },
+    megahotdog: {
+      w: 26, h: 17, speed: 50, maxEncase: 3.5, score: 2000, flying: false,
+      boss: true, spriteKey: 'hotdog', bossName: 'MEGA HOT DOG', barColor: '#ff7b47',
+      maxHp: 4, jumpVel: -255, jumpMin: 1.1, jumpMax: 1.9,
+      summonPool: ['hotdog', 'burger'], summonShout: 'HOT DOG RUSH!',
+    },
+    megafrybox: {
+      w: 26, h: 21, speed: 36, maxEncase: 3.5, score: 2200, flying: false, shoots: 'frySpread',
+      boss: true, spriteKey: 'frybox', bossName: 'MEGA FRY BOX', barColor: '#ffd13b',
+      maxHp: 4, jumpVel: -195, jumpMin: 2.2, jumpMax: 3.4,
+      summonPool: ['frybox', 'hotdog'], summonShout: 'EXTRA CRISPY!',
+    },
+    megapizza: {
+      w: 26, h: 20, speed: 58, maxEncase: 3.5, score: 2400, flying: true, shoots: 'pizzaDrop',
+      boss: true, spriteKey: 'pizza', bossName: 'MEGA PIZZA SLICE', barColor: '#ff9f43',
+      maxHp: 5,
+      summonPool: ['pizza', 'hotdog'], summonShout: 'HOT DELIVERY!',
+    },
+    megasoda: {
+      w: 26, h: 23, speed: 46, maxEncase: 4, score: 2600, flying: false, shoots: 'sodaSpread',
+      boss: true, spriteKey: 'soda', bossName: 'MEGA SODA POP', barColor: '#ff4d79',
+      maxHp: 5, jumpVel: -235, jumpMin: 1.7, jumpMax: 2.7,
+      summonPool: ['soda', 'burger'], summonShout: 'FIZZ BLAST!',
+    },
+    megaburger: {
+      w: 26, h: 21, speed: 38, maxEncase: 4, score: 3000, flying: false,
+      boss: true, spriteKey: 'burger', bossName: 'MEGA BURGER', barColor: '#ff4d5a',
+      maxHp: 6, jumpVel: -215, jumpMin: 2.2, jumpMax: 3.5,
+      summonPool: ['burger', 'hotdog'], summonShout: 'ORDER UP!',
+    },
   };
 
   const aabb = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -432,16 +461,18 @@
     makeEnemy(def, id) {
       const spec = ENEMY_SPECS[def.type];
       const spd = spec.speed * (this.stage ? this.stage.speedMult : 1);
+      const loopBonus = spec.boss && this.stage && this.stage.loop > 1 ? Math.min(3, this.stage.loop - 1) : 0;
+      const maxHp = (spec.maxHp || 1) + loopBonus;
       return {
         id, type: def.type, x: def.x, y: def.y, w: spec.w, h: spec.h,
         vx: (def.dir || 1) * spd, vy: 0, dir: def.dir || 1, baseSpeed: spd,
-        flying: !!spec.flying, boss: !!spec.boss, hp: spec.maxHp || 1, maxHp: spec.maxHp || 1,
+        flying: !!spec.flying, boss: !!spec.boss, hp: maxHp, maxHp,
         score: spec.score, maxEncase: spec.maxEncase, encase: 0, encaseDecayTimer: 0,
         encaseStyle: 'snow', encaseOwner: 0, ballState: 'none', ballTimer: 0,
         ballBounces: 0, ballCombo: 0, ballTurbo: false, ballOwner: 0, onGround: false,
         aiTimer: 0.8 + Math.random() * 1.4, shootTimer: 1.6 + Math.random() * 1.8,
         flyBaseY: def.y, flyPhase: Math.random() * Math.PI * 2, animTime: Math.random() * 4,
-        hurtFlash: 0, bossSummonTimer: 5.5,
+        hurtFlash: 0, bossSummonTimer: 5.2,
       };
     }
 
@@ -802,13 +833,68 @@
           if (e.encaseDecayTimer <= 0) e.encase = Math.max(0, e.encase - 0.5 * dt);
         }
         const slow = e.encase > 0 ? Math.max(0.28, 1 - e.encase * 0.28) : 1;
+        const spec = ENEMY_SPECS[e.type];
+
+        if (e.boss) {
+          e.bossSummonTimer -= dt;
+          if (e.bossSummonTimer <= 0 && this.enemies.length < 4) {
+            e.bossSummonTimer = 6.2;
+            const pool = spec.summonPool || ['hotdog', 'burger'];
+            const mType = pool[Math.floor(Math.random() * pool.length)];
+            const m = this.makeEnemy({
+              type: mType,
+              x: clamp(e.x + (Math.random() < 0.5 ? -26 : 26), 24, W - 40),
+              y: clamp(e.y, HUD_H + 28, H - 46),
+              dir: -e.dir,
+            }, Date.now() + Math.random());
+            if (!m.flying) m.vy = -140;
+            this.enemies.push(m);
+            this.addPopup(e.x + e.w / 2, e.y - 8, spec.summonShout || 'ORDER UP!', '#ffd13b');
+          }
+        }
+
+        if (spec.shoots && e.encase < (e.boss ? 2.6 : 1.5)) {
+          e.shootTimer -= dt;
+          if (e.shootTimer <= 0) {
+            const baseCd = spec.shoots === 'frySpread' ? 2.5 : spec.shoots === 'sodaSpread' ? 2.6 : spec.shoots === 'pizzaDrop' ? 2.1 : e.type === 'frybox' ? 2.5 : 2.9;
+            e.shootTimer = baseCd / this.stage.speedMult;
+            const target = this.nearestPlayer(e);
+            if (target) {
+              const aim = target.x + target.w / 2 >= e.x + e.w / 2 ? 1 : -1;
+              if (!e.flying) e.dir = aim;
+              const sx = aim > 0 ? e.x + e.w : e.x - 8;
+              const sy = e.y + Math.round(e.h * 0.35);
+              if (spec.shoots === 'fry') {
+                this.projectiles.push({ kind: 'fry', friendly: false, x: sx, y: sy, w: 9, h: 3, vx: aim * 125 * this.stage.speedMult, vy: 0, gravity: 0, life: 2.2 });
+              } else if (spec.shoots === 'frySpread') {
+                [-48, 0, 48].forEach((vy) => {
+                  this.projectiles.push({ kind: 'fry', friendly: false, x: sx, y: sy, w: 9, h: 3, vx: aim * 120 * this.stage.speedMult, vy, gravity: 0, life: 2.0 });
+                });
+              } else if (spec.shoots === 'soda') {
+                this.projectiles.push({ kind: 'sodaDrop', friendly: false, x: sx, y: sy, w: 6, h: 6, vx: aim * 95 * this.stage.speedMult, vy: -110, gravity: 340, life: 1.6 });
+              } else if (spec.shoots === 'sodaSpread') {
+                [[70, -135], [108, -165], [142, -118]].forEach(([vx, vy]) => {
+                  this.projectiles.push({ kind: 'sodaDrop', friendly: false, x: sx, y: sy, w: 6, h: 6, vx: aim * vx * this.stage.speedMult, vy, gravity: 340, life: 1.7 });
+                });
+              } else if (spec.shoots === 'pizzaDrop') {
+                this.projectiles.push({ kind: 'pizzaDrop', friendly: false, x: e.x + e.w / 2 - 4, y: e.y + e.h - 2, w: 8, h: 7, vx: aim * 52 * this.stage.speedMult, vy: -25, gravity: 240, life: 2.1 });
+              }
+            }
+          }
+        }
 
         if (e.flying) {
-          e.flyPhase += dt * 3.1 * slow;
+          e.flyPhase += dt * (e.boss ? 2.6 : 3.1) * slow;
           e.x += e.dir * e.baseSpeed * slow * dt;
-          e.y = e.flyBaseY + Math.sin(e.flyPhase) * 20;
+          const amp = e.boss ? 24 : 20;
+          e.y = clamp(e.flyBaseY + Math.sin(e.flyPhase) * amp, HUD_H + 22, H - 36);
           const target = this.nearestPlayer(e);
-          if (target) e.flyBaseY = clamp(e.flyBaseY + Math.sign(target.y - e.flyBaseY) * 10 * slow * dt, HUD_H + 14, H - 40);
+          if (target) {
+            const trackSpd = e.boss ? 18 : 10;
+            const minBase = e.boss ? HUD_H + 36 : HUD_H + 14;
+            const maxBase = e.boss ? H - 56 : H - 40;
+            e.flyBaseY = clamp(e.flyBaseY + Math.sign(target.y - e.flyBaseY) * trackSpd * slow * dt, minBase, maxBase);
+          }
           if (this.stage.wrapSides) { if (e.x + e.w < 0) e.x = W - 2; else if (e.x > W) e.x = -e.w + 2; }
           else { if (e.x < 4) { e.x = 4; e.dir = 1; } if (e.x + e.w > W - 4) { e.x = W - 4 - e.w; e.dir = -1; } }
         } else {
@@ -817,30 +903,11 @@
           if ((e.type === 'hotdog' || e.type === 'soda') && e.onGround && e.aiTimer <= 0) {
             e.vy = e.type === 'soda' ? -220 : -190; e.onGround = false; e.aiTimer = 1.4 + Math.random() * 1.4;
           }
-          if (e.boss) {
-            e.bossSummonTimer -= dt;
-            if (e.bossSummonTimer <= 0 && this.enemies.length < 4) {
-              e.bossSummonTimer = 6.5;
-              const m = this.makeEnemy({ type: Math.random() < 0.5 ? 'hotdog' : 'burger', x: clamp(e.x + (Math.random() < 0.5 ? -26 : 26), 24, W - 40), y: e.y, dir: -e.dir }, Date.now() + Math.random());
-              m.vy = -140; this.enemies.push(m);
-              this.addPopup(e.x + e.w / 2, e.y - 8, 'ORDER UP!', '#ffd13b');
-            }
-            if (e.onGround && e.aiTimer <= 0) { e.vy = -210; e.onGround = false; e.aiTimer = 2.4 + Math.random() * 1.5; }
-          }
-          const spec = ENEMY_SPECS[e.type];
-          if (spec.shoots && e.encase < 1.5) {
-            e.shootTimer -= dt;
-            if (e.shootTimer <= 0) {
-              e.shootTimer = (e.type === 'frybox' ? 2.5 : 2.9) / this.stage.speedMult;
-              const target = this.nearestPlayer(e);
-              if (target) {
-                const aim = target.x + target.w / 2 >= e.x + e.w / 2 ? 1 : -1;
-                e.dir = aim;
-                this.projectiles.push(spec.shoots === 'fry'
-                  ? { kind: 'fry', friendly: false, x: aim > 0 ? e.x + e.w : e.x - 8, y: e.y + 4, w: 9, h: 3, vx: aim * 125 * this.stage.speedMult, vy: 0, gravity: 0, life: 2.2 }
-                  : { kind: 'sodaDrop', friendly: false, x: aim > 0 ? e.x + e.w : e.x - 5, y: e.y + 3, w: 6, h: 6, vx: aim * 95 * this.stage.speedMult, vy: -110, gravity: 340, life: 1.6 });
-              }
-            }
+          if (e.boss && e.onGround && e.aiTimer <= 0) {
+            e.vy = spec.jumpVel || -210;
+            e.onGround = false;
+            const jMin = spec.jumpMin || 2.2, jMax = spec.jumpMax || 3.5;
+            e.aiTimer = jMin + Math.random() * (jMax - jMin);
           }
 
           const prevBot = e.y + e.h;
@@ -865,8 +932,20 @@
 
         for (const p of this.players) {
           if (!p.alive || !aabb(p, e)) continue;
-          if (p.starTimer > 0) { this.defeatEnemy(e, p.index, 1); break; }
-          else if (e.encase < e.maxEncase * 0.85) this.hurtPlayer(p);
+          if (p.starTimer > 0) {
+            if (e.boss) {
+              if (e.hurtFlash <= 0) {
+                e.hp--; e.hurtFlash = 0.45; e.vy = -110;
+                Audio.sfx.enemyPop(2); this.triggerShake(0.18, 3);
+                this.spawnBurst(e.x + e.w / 2, e.y + e.h / 2, '#ffd13b', 14);
+                this.addPopup(e.x + e.w / 2, e.y - 8, 'STAR SLAM!', '#ffd13b');
+                if (e.hp <= 0) this.defeatEnemy(e, p.index, 2);
+              }
+            } else {
+              this.defeatEnemy(e, p.index, 1);
+            }
+            break;
+          } else if (e.encase < e.maxEncase * 0.85) this.hurtPlayer(p);
         }
       }
       this.enemies = this.enemies.filter((e) => !e.dead);
@@ -1021,7 +1100,7 @@
       const bonus = 1000 + (this.stageNoHit ? 500 : 0);
       this.players.forEach((p) => { if (p.alive) this.awardScore(p.index, bonus); });
       const clearedNum = this.stage.displayNumber;
-      Storage.setStars(GAME_ID, clearedNum >= 5 ? 3 : clearedNum >= 3 ? 2 : 1);
+      Storage.setStars(GAME_ID, clearedNum >= 10 ? 3 : clearedNum >= 6 ? 2 : clearedNum >= 2 ? 1 : 0);
       this.spawnBurst(this.stage.chimney.x, this.stage.chimney.y - 16, '#ffd13b', 30);
     }
 
@@ -1137,7 +1216,9 @@
       Font.draw(ctx, hint, W / 2, by + 90, '#758cb8', 1, 'center');
 
       const stg = Levels.STAGES[this.startStageIdx];
-      Font.draw(ctx, this.gamepadActive ? `< [LB] STAGE 0${stg.number}: ${stg.name} [RB] >` : `< [Q] STAGE 0${stg.number}: ${stg.name} [E] >`, W / 2, 207, '#9ff2ff', 1, 'center');
+      const stgNum = String(stg.number).padStart(2, '0');
+      const bossTag = stg.isBossStage ? ' [BOSS]' : '';
+      Font.draw(ctx, this.gamepadActive ? `< [LB] STAGE ${stgNum}: ${stg.name}${bossTag} [RB] >` : `< [Q] STAGE ${stgNum}: ${stg.name}${bossTag} [E] >`, W / 2, 207, stg.isBossStage ? '#ffd13b' : '#9ff2ff', 1, 'center');
 
       const pulse = Math.floor(this.tick / 18) % 2 === 0;
       ctx.fillStyle = pulse ? '#1fa845' : '#168034';
@@ -1172,10 +1253,18 @@
       for (const pop of this.popups) Font.draw(ctx, pop.text, pop.x, pop.y, pop.color, 1, 'center', '#0c101b');
       const boss = this.enemies.find((e) => e.boss);
       if (boss) {
-        const bw = 110, bx = W / 2 - bw / 2, by = HUD_H + 5;
+        const bSpec = ENEMY_SPECS[boss.type] || {};
+        const bw = 128, bx = W / 2 - bw / 2, by = HUD_H + 5;
         ctx.fillStyle = '#0d1323'; ctx.fillRect(bx - 2, by - 2, bw + 4, 15);
-        Font.draw(ctx, 'MEGA BURGER', W / 2, by, '#ffd13b', 1, 'center');
-        for (let s = 0; s < boss.maxHp; s++) { ctx.fillStyle = s < boss.hp ? '#ff4d5a' : '#35222c'; ctx.fillRect(bx + 2 + s * 21, by + 8, 19, 4); }
+        Font.draw(ctx, bSpec.bossName || 'MEGA BOSS', W / 2, by, '#ffd13b', 1, 'center');
+        const gap = 2;
+        const segW = Math.max(4, Math.floor((bw - 4 - (boss.maxHp - 1) * gap) / boss.maxHp));
+        const totalBarW = boss.maxHp * segW + (boss.maxHp - 1) * gap;
+        const startX = Math.round(W / 2 - totalBarW / 2);
+        for (let s = 0; s < boss.maxHp; s++) {
+          ctx.fillStyle = s < boss.hp ? (bSpec.barColor || '#ff4d5a') : '#35222c';
+          ctx.fillRect(startX + s * (segW + gap), by + 8, segW, 4);
+        }
       }
       ctx.restore();
       this.renderHUD(ctx);
@@ -1206,8 +1295,9 @@
     }
 
     renderEnemy(ctx, e) {
-      const sp = this.baked[e.type === 'megaburger' ? 'burger' : e.type][Math.floor(e.animTime * 6) % 2];
-      const scale = e.boss ? 1.6 : 1;
+      const spec = ENEMY_SPECS[e.type] || {};
+      const sp = this.baked[spec.spriteKey || e.type][Math.floor(e.animTime * 6) % 2];
+      const scale = e.boss ? 1.62 : 1;
       const shakeX = (e.ballState === 'ready' && e.ballTimer < 1.8) ? (Math.floor(this.tick / 2) % 2 === 0 ? -1 : 1) : 0;
       if (e.ballState === 'ready' || e.ballState === 'rolling') {
         const cx = Math.round(e.x + e.w / 2 + shakeX), cy = Math.round(e.y + e.h / 2), r = e.ballState === 'rolling' ? 10 : 11;
@@ -1221,6 +1311,15 @@
         return;
       }
       CoreSprites.drawSprite(ctx, sp, e.x, e.y, e.dir > 0, scale);
+      if (e.boss) {
+        const cx = Math.round(e.x + e.w / 2);
+        const cy = Math.round(e.y - 6 + Math.sin(this.tick * 0.14) * 1);
+        ctx.fillStyle = '#d69718'; ctx.fillRect(cx - 6, cy + 3, 12, 2);
+        ctx.fillStyle = '#ffd13b'; ctx.fillRect(cx - 6, cy + 1, 12, 3);
+        ctx.fillRect(cx - 6, cy - 1, 2, 3); ctx.fillRect(cx - 1, cy - 2, 2, 4); ctx.fillRect(cx + 4, cy - 1, 2, 3);
+        ctx.fillStyle = '#ff4d5a'; ctx.fillRect(cx - 1, cy + 1, 2, 2);
+        ctx.fillStyle = '#6be6ff'; ctx.fillRect(cx - 5, cy + 1, 1, 1); ctx.fillRect(cx + 4, cy + 1, 1, 1);
+      }
       if (e.encase > 0) {
         const coatH = Math.max(3, Math.round(e.h * clamp(e.encase / e.maxEncase, 0, 1)));
         ctx.fillStyle = e.encaseStyle === 'icing' ? 'rgba(255, 244, 224, 0.65)' : e.encaseStyle === 'candy' ? 'rgba(255, 195, 220, 0.65)' : 'rgba(165, 242, 255, 0.68)';
@@ -1235,6 +1334,7 @@
       else if (pr.kind === 'icing') { ctx.fillStyle = '#fff5e4'; ctx.fillRect(rx + 1, ry, pr.w - 2, pr.h); ctx.fillRect(rx, ry + 1, pr.w, pr.h - 2); ctx.fillStyle = '#f0c693'; ctx.fillRect(rx + 2, ry + pr.h - 2, pr.w - 4, 2); }
       else if (pr.kind === 'candy') { ctx.fillStyle = '#ffffff'; ctx.fillRect(rx + 1, ry + 1, 6, 6); ctx.fillStyle = '#d92128'; ctx.fillRect(rx + 2, ry + 1, 2, 6); ctx.fillRect(rx + 1, ry + 3, 6, 2); }
       else if (pr.kind === 'fry') { ctx.fillStyle = '#ffd13b'; ctx.fillRect(rx, ry, pr.w, pr.h); ctx.fillStyle = '#d69718'; ctx.fillRect(rx, ry + pr.h - 1, pr.w, 1); }
+      else if (pr.kind === 'pizzaDrop') { ctx.fillStyle = '#ffd13b'; ctx.fillRect(rx + 1, ry, 6, 7); ctx.fillRect(rx, ry + 1, 8, 5); ctx.fillStyle = '#d92128'; ctx.fillRect(rx + 2, ry + 2, 4, 3); ctx.fillStyle = '#fff5e4'; ctx.fillRect(rx + 2, ry + 1, 2, 1); }
       else { ctx.fillStyle = '#d92128'; ctx.fillRect(rx + 1, ry, 4, 6); ctx.fillRect(rx, ry + 2, 6, 3); ctx.fillStyle = '#ff9aa2'; ctx.fillRect(rx + 1, ry + 1, 2, 2); }
     }
 
@@ -1262,11 +1362,13 @@
 
     renderStageIntroOverlay(ctx) {
       ctx.fillStyle = 'rgba(8, 12, 22, 0.72)'; ctx.fillRect(0, 92, W, 68);
-      ctx.fillStyle = '#f7f8fc'; ctx.fillRect(0, 92, W, 2); ctx.fillRect(0, 158, W, 2);
+      const barCol = this.stage.isBossStage ? '#ff4d5a' : '#f7f8fc';
+      ctx.fillStyle = barCol; ctx.fillRect(0, 92, W, 2); ctx.fillRect(0, 158, W, 2);
       const num = String(this.stage.displayNumber).padStart(2, '0');
-      Font.draw(ctx, `STAGE ${num}${this.stage.loop > 1 ? ` (LOOP ${this.stage.loop})` : ''}`, W / 2, 102, '#ffd13b', 2, 'center', '#141926');
+      const prefix = this.stage.isBossStage ? 'BOSS STAGE' : 'STAGE';
+      Font.draw(ctx, `${prefix} ${num}${this.stage.loop > 1 ? ` (LOOP ${this.stage.loop})` : ''}`, W / 2, 102, this.stage.isBossStage ? '#ff5c6c' : '#ffd13b', 2, 'center', '#141926');
       Font.draw(ctx, this.stage.name, W / 2, 124, '#f7f8fc', 1, 'center');
-      Font.draw(ctx, this.stage.subtitle, W / 2, 139, '#6be6ff', 1, 'center');
+      Font.draw(ctx, this.stage.subtitle, W / 2, 139, this.stage.isBossStage ? '#ffd13b' : '#6be6ff', 1, 'center');
     }
 
     renderPauseOverlay(ctx) {

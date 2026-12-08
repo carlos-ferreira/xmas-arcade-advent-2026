@@ -7,6 +7,13 @@
   //   Tier 1:       y = 204 (h=8, jump-through)
   //   Tier 2:       y = 146 (h=8, jump-through)
   //   Tier 3:       y = 88  (h=8, jump-through)
+  //
+  // Mega Boss every 2nd stage:
+  //   Stage 02: MEGA HOT DOG
+  //   Stage 04: MEGA FRY BOX
+  //   Stage 06: MEGA PIZZA SLICE (flying boss!)
+  //   Stage 08: MEGA SODA POP
+  //   Stage 10: MEGA BURGER (Food-Coma Grand Finale!)
 
   const STAGES = [
     // ===== STAGE 01: SWEATER LANE (Warm-up bowling showcase) =====
@@ -48,9 +55,49 @@
       ],
     },
 
-    // ===== STAGE 02: FRY-DAY NIGHT (Zigzag ramps + Fry-Boxes & Pizza) =====
+    // ===== STAGE 02: BOSS #1 — MEGA HOT DOG! =====
     {
       number: 2,
+      name: 'HOT DOG HAVOC',
+      subtitle: 'BOSS: TOPPLE THE BOUNCING MEGA HOT DOG!',
+      isBossStage: true,
+      wrapSides: false,
+      santaNapping: false,
+      bgTint: '#1a1222',
+      chimney: { x: 240, y: 88 },
+      spawns: [
+        { x: 86, y: 242 },
+        { x: 378, y: 242 },
+      ],
+      platforms: [
+        { x: 0, y: 260, w: 480, h: 10, solid: true },
+        { x: 0, y: 204, w: 164, h: 8 },
+        { x: 202, y: 204, w: 76, h: 8 },
+        { x: 316, y: 204, w: 164, h: 8 },
+        { x: 40, y: 146, w: 400, h: 8 },
+        { x: 0, y: 88, w: 144, h: 8 },
+        { x: 196, y: 88, w: 88, h: 8 },
+        { x: 336, y: 88, w: 144, h: 8 },
+      ],
+      ladders: [
+        { x: 36, yTop: 204, yBottom: 260, w: 18, slant: -8 },
+        { x: 426, yTop: 204, yBottom: 260, w: 18, slant: 8 },
+        { x: 120, yTop: 146, yBottom: 204, w: 18, slant: 8 },
+        { x: 342, yTop: 146, yBottom: 204, w: 18, slant: -8 },
+        { x: 76, yTop: 88, yBottom: 146, w: 18, slant: -6 },
+        { x: 386, yTop: 88, yBottom: 146, w: 18, slant: 6 },
+      ],
+      enemies: [
+        { type: 'megahotdog', x: 226, y: 126, dir: 1 },
+        { type: 'hotdog', x: 80, y: 190, dir: 1 },
+        { type: 'hotdog', x: 384, y: 190, dir: -1 },
+        { type: 'burger', x: 64, y: 72, dir: 1 },
+      ],
+    },
+
+    // ===== STAGE 03: FRY-DAY NIGHT (Zigzag ramps + Fry-Boxes & Pizza) =====
+    {
+      number: 3,
       name: 'FRY-DAY NIGHT',
       subtitle: 'DODGE FLYING FRIES & PIZZA!',
       wrapSides: false,
@@ -89,9 +136,49 @@
       ],
     },
 
-    // ===== STAGE 03: SWEATER STREET (Direct homage to the concept screenshot!) =====
+    // ===== STAGE 04: BOSS #2 — MEGA FRY BOX! =====
     {
-      number: 3,
+      number: 4,
+      name: 'CRISPY CRATER',
+      subtitle: 'BOSS: DODGE THE MEGA FRY BOX 3-FRY VOLLEY!',
+      isBossStage: true,
+      wrapSides: false,
+      santaNapping: false,
+      bgTint: '#1c161f',
+      chimney: { x: 240, y: 88 },
+      spawns: [
+        { x: 96, y: 242 },
+        { x: 368, y: 242 },
+      ],
+      platforms: [
+        { x: 0, y: 260, w: 480, h: 10, solid: true },
+        { x: 0, y: 204, w: 186, h: 8 },
+        { x: 294, y: 204, w: 186, h: 8 },
+        { x: 76, y: 146, w: 328, h: 8 },
+        { x: 0, y: 88, w: 136, h: 8 },
+        { x: 192, y: 88, w: 96, h: 8 },
+        { x: 344, y: 88, w: 136, h: 8 },
+      ],
+      ladders: [
+        { x: 42, yTop: 204, yBottom: 260, w: 18, slant: -6 },
+        { x: 420, yTop: 204, yBottom: 260, w: 18, slant: 6 },
+        { x: 124, yTop: 146, yBottom: 204, w: 18, slant: 8 },
+        { x: 338, yTop: 146, yBottom: 204, w: 18, slant: -8 },
+        { x: 88, yTop: 88, yBottom: 146, w: 18, slant: -8 },
+        { x: 374, yTop: 88, yBottom: 146, w: 18, slant: 8 },
+      ],
+      enemies: [
+        { type: 'megafrybox', x: 226, y: 120, dir: -1 },
+        { type: 'frybox', x: 64, y: 72, dir: 1 },
+        { type: 'frybox', x: 396, y: 72, dir: -1 },
+        { type: 'hotdog', x: 132, y: 190, dir: 1 },
+        { type: 'hotdog', x: 330, y: 190, dir: -1 },
+      ],
+    },
+
+    // ===== STAGE 05: SWEATER STREET (Classic knit arena homage!) =====
+    {
+      number: 5,
       name: 'SWEATER STREET',
       subtitle: 'CLASSIC KNIT ARENA - COMBO TIME!',
       wrapSides: false,
@@ -130,9 +217,50 @@
       ],
     },
 
-    // ===== STAGE 04: SODA POP TOWER (Wraparound bowling mayhem!) =====
+    // ===== STAGE 06: BOSS #3 — MEGA PIZZA SLICE! (Flying Boss!) =====
     {
-      number: 4,
+      number: 6,
+      name: 'PEPPERONI SKY',
+      subtitle: 'BOSS: GROUND THE FLYING MEGA PIZZA SLICE!',
+      isBossStage: true,
+      wrapSides: true,
+      santaNapping: false,
+      bgTint: '#1a1529',
+      chimney: { x: 240, y: 88 },
+      spawns: [
+        { x: 108, y: 242 },
+        { x: 356, y: 242 },
+      ],
+      platforms: [
+        { x: 0, y: 260, w: 480, h: 10, solid: true },
+        { x: 0, y: 204, w: 152, h: 8 },
+        { x: 186, y: 204, w: 108, h: 8 },
+        { x: 328, y: 204, w: 152, h: 8 },
+        { x: 52, y: 146, w: 156, h: 8 },
+        { x: 272, y: 146, w: 156, h: 8 },
+        { x: 0, y: 88, w: 126, h: 8 },
+        { x: 192, y: 88, w: 96, h: 8 },
+        { x: 354, y: 88, w: 126, h: 8 },
+      ],
+      ladders: [
+        { x: 36, yTop: 204, yBottom: 260, w: 18, slant: 0 },
+        { x: 426, yTop: 204, yBottom: 260, w: 18, slant: 0 },
+        { x: 108, yTop: 146, yBottom: 204, w: 18, slant: 6 },
+        { x: 354, yTop: 146, yBottom: 204, w: 18, slant: -6 },
+        { x: 74, yTop: 88, yBottom: 146, w: 18, slant: -6 },
+        { x: 388, yTop: 88, yBottom: 146, w: 18, slant: 6 },
+      ],
+      enemies: [
+        { type: 'megapizza', x: 226, y: 112, dir: 1 },
+        { type: 'pizza', x: 86, y: 104, dir: 1 },
+        { type: 'pizza', x: 372, y: 104, dir: -1 },
+        { type: 'burger', x: 226, y: 188, dir: 1 },
+      ],
+    },
+
+    // ===== STAGE 07: SODA POP TOWER (Wraparound bowling mayhem!) =====
+    {
+      number: 7,
       name: 'SODA POP TOWER',
       subtitle: 'SIDE EDGES WRAP AROUND!',
       wrapSides: true,
@@ -175,11 +303,97 @@
       ],
     },
 
-    // ===== STAGE 05: XMAS OVER?! (Santa's Food Coma Finale + Mega-Burger Boss!) =====
+    // ===== STAGE 08: BOSS #4 — MEGA SODA POP! =====
     {
-      number: 5,
+      number: 8,
+      name: 'FIZZ FACTORY',
+      subtitle: 'BOSS: COOL DOWN THE MEGA SODA POP!',
+      isBossStage: true,
+      wrapSides: false,
+      santaNapping: false,
+      bgTint: '#1b1126',
+      chimney: { x: 240, y: 88 },
+      spawns: [
+        { x: 80, y: 242 },
+        { x: 384, y: 242 },
+      ],
+      platforms: [
+        { x: 0, y: 260, w: 480, h: 10, solid: true },
+        { x: 0, y: 204, w: 170, h: 8 },
+        { x: 204, y: 204, w: 72, h: 8 },
+        { x: 310, y: 204, w: 170, h: 8 },
+        { x: 44, y: 146, w: 392, h: 8 },
+        { x: 0, y: 88, w: 146, h: 8 },
+        { x: 196, y: 88, w: 88, h: 8 },
+        { x: 334, y: 88, w: 146, h: 8 },
+      ],
+      ladders: [
+        { x: 36, yTop: 204, yBottom: 260, w: 18, slant: -8 },
+        { x: 426, yTop: 204, yBottom: 260, w: 18, slant: 8 },
+        { x: 126, yTop: 146, yBottom: 204, w: 18, slant: 8 },
+        { x: 336, yTop: 146, yBottom: 204, w: 18, slant: -8 },
+        { x: 74, yTop: 88, yBottom: 146, w: 18, slant: -8 },
+        { x: 388, yTop: 88, yBottom: 146, w: 18, slant: 8 },
+      ],
+      enemies: [
+        { type: 'megasoda', x: 226, y: 118, dir: 1 },
+        { type: 'soda', x: 72, y: 188, dir: 1 },
+        { type: 'soda', x: 392, y: 188, dir: -1 },
+        { type: 'frybox', x: 56, y: 72, dir: 1 },
+        { type: 'frybox', x: 404, y: 72, dir: -1 },
+      ],
+    },
+
+    // ===== STAGE 09: MIDNIGHT BUFFET (All-out snack gauntlet before finale!) =====
+    {
+      number: 9,
+      name: 'MIDNIGHT BUFFET',
+      subtitle: 'ALL-YOU-CAN-FREEZE FAST FOOD FRENZY!',
+      wrapSides: true,
+      santaNapping: false,
+      bgTint: '#11162a',
+      chimney: { x: 240, y: 88 },
+      spawns: [
+        { x: 118, y: 242 },
+        { x: 346, y: 242 },
+      ],
+      platforms: [
+        { x: 0, y: 260, w: 480, h: 10, solid: true },
+        { x: 0, y: 204, w: 200, h: 8 },
+        { x: 280, y: 204, w: 200, h: 8 },
+        { x: 36, y: 146, w: 174, h: 8 },
+        { x: 270, y: 146, w: 174, h: 8 },
+        { x: 0, y: 88, w: 144, h: 8 },
+        { x: 196, y: 88, w: 88, h: 8 },
+        { x: 336, y: 88, w: 144, h: 8 },
+      ],
+      ladders: [
+        { x: 46, yTop: 204, yBottom: 260, w: 18, slant: -6 },
+        { x: 416, yTop: 204, yBottom: 260, w: 18, slant: 6 },
+        { x: 146, yTop: 146, yBottom: 204, w: 18, slant: 8 },
+        { x: 316, yTop: 146, yBottom: 204, w: 18, slant: -8 },
+        { x: 76, yTop: 88, yBottom: 146, w: 18, slant: -8 },
+        { x: 386, yTop: 88, yBottom: 146, w: 18, slant: 8 },
+      ],
+      enemies: [
+        { type: 'burger', x: 74, y: 188, dir: 1 },
+        { type: 'burger', x: 388, y: 188, dir: -1 },
+        { type: 'frybox', x: 96, y: 130, dir: 1 },
+        { type: 'frybox', x: 366, y: 130, dir: -1 },
+        { type: 'soda', x: 56, y: 72, dir: 1 },
+        { type: 'soda', x: 406, y: 72, dir: -1 },
+        { type: 'pizza', x: 154, y: 112, dir: 1 },
+        { type: 'pizza', x: 312, y: 112, dir: -1 },
+        { type: 'hotdog', x: 224, y: 246, dir: 1 },
+      ],
+    },
+
+    // ===== STAGE 10: FINAL BOSS #5 — MEGA BURGER! (Santa's Food Coma Finale) =====
+    {
+      number: 10,
       name: 'SANTA IS FULL!',
-      subtitle: 'TOPPLE THE MEGA-BURGER TO SAVE XMAS!',
+      subtitle: 'FINAL BOSS: TOPPLE THE MEGA BURGER!',
+      isBossStage: true,
       wrapSides: false,
       santaNapping: true,
       santaPos: { x: 182, y: 76 },

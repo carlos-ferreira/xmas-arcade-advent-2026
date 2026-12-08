@@ -8,15 +8,18 @@ Clone this repo **once** on your Steam Deck and add `launch-steamdeck.sh` as a s
 2. **Open Konsole** and clone your repo:
    ```bash
    mkdir -p ~/Games
-   git clone <YOUR_REPO_URL> ~/Games/xmas-arcade-advent-2026
-   chmod +x ~/Games/xmas-arcade-advent-2026/launch-steamdeck.sh
+   git clone https://github.com/carlos-ferreira/xmas-arcade-advent-2026.git ~/Games/xmas-arcade-advent-2026
    ```
-   *(If your repo is private, clone with a GitHub personal access token or SSH key—or make the repo public so `git pull` needs zero credentials and you can also enable GitHub Pages for phones!)*
 3. **Add to Steam once:**
    - Open Steam (Desktop Mode) → **Games → Add a Non-Steam Game to My Library...**
    - Click **Browse...**, switch filter to **All Files**, select `~/Games/xmas-arcade-advent-2026/launch-steamdeck.sh`, and click **Add Selected Programs**.
    - Rename the shortcut to **Xmas Arcade Advent 2026**.
-4. **Switch back to Gaming Mode** and launch!
+4. **Set Custom Steam Deck Artwork** *(included in `steam-art/`!)*:
+   - **Icon:** Right-click game → **Properties** → click the square icon box → pick `steam-art/icon.png` (`512×512`)
+   - **Hero Banner (Game Page Header):** Right-click the blank header on the game's page → **Set Custom Background** → pick `steam-art/hero-banner.jpg` (`1920×620`)
+   - **Vertical Library Cover:** Right-click the tile in your Library grid → **Manage → Set Custom Artwork** → pick `steam-art/cover-portrait.jpg` (`600×900`)
+   - **Wide Recent-Games Banner:** Right-click the wide tile on Home/Recent → **Manage → Set Custom Artwork** → pick `steam-art/banner.jpg` (`1280×720`)
+5. **Switch back to Gaming Mode** and launch!
    - Keep the default **Gamepad with Joystick Trackpad** controller layout.
    - Use **D-Pad / Left Stick + A** to pick a day; press **B** on any game's Title screen to jump back to the 30-door calendar.
    - Press **Steam → Exit Game** to close cleanly.

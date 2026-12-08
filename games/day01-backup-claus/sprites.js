@@ -279,6 +279,17 @@
         '..rrr......rrr..',
       ],
     ],
+    rapid: [
+      '.....C.....',
+      '..C..W..C..',
+      '...CWCWC...',
+      '.CCWWYWWCC.',
+      'CWWYYYYYWWC',
+      '.CCWWYWWCC.',
+      '...CWCWC...',
+      '..C..W..C..',
+      '.....C.....',
+    ],
   };
 
   let baked = null;

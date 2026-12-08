@@ -19,7 +19,7 @@
 
   const HERO_DEFS = [
     { id: 'ginger',  name: 'GINGER',  tag: 'ICING + 2X JUMP',  atkLabel: 'ICING', speed: 112, jumpVel: -326, climbSpeed: 88,  doubleJump: true,  attackCooldown: 0.24, color: '#e59a54' },
-    { id: 'snowman', name: 'SNOWMAN', tag: 'FAST FROST BEAM',  atkLabel: 'FROST', speed: 104, jumpVel: -320, climbSpeed: 78,  doubleJump: false, attackCooldown: 0.16, color: '#6be6ff' },
+    { id: 'snowman', name: 'SNOWMAN', tag: 'FAST FROST BEAM',  atkLabel: 'FROST', speed: 104, jumpVel: -320, climbSpeed: 78,  doubleJump: false, attackCooldown: 0.20, color: '#6be6ff' },
     { id: 'elf',     name: 'ELF',     tag: 'BAT + FAST CLIMB', atkLabel: 'BAT',   speed: 124, jumpVel: -330, climbSpeed: 114, doubleJump: false, attackCooldown: 0.22, color: '#34d363' },
   ];
 
@@ -372,8 +372,8 @@
         facing: index === 0 ? 1 : -1,
         onGround: false, onLadder: false, coyote: 0, jumpBuffer: 0,
         airJumpsLeft: heroDef.doubleJump ? 1 : 0,
-        dropThroughTimer: 0, attackCd: 0, batTimer: 0, batHitIds: new Set(),
-        invuln: 2.0, kickGrace: 0, speedBoost: 0, starTimer: 0,
+        dropThroughTimer: 0, attackCd: 0, attackBuffer: 0, batTimer: 0, batHitIds: new Set(),
+        invuln: 2.0, kickGrace: 0, speedBoost: 0, starTimer: 0, rapidTimer: 0,
         hearts: 3, maxHearts: 3, alive: true, score: 0, animTime: 0,
       };
     }
@@ -418,8 +418,8 @@
         const sp = this.stage.spawns[idx] || this.stage.spawns[0];
         p.x = sp.x; p.y = sp.y; p.vx = 0; p.vy = 0;
         p.onGround = false; p.onLadder = false; p.coyote = 0; p.jumpBuffer = 0;
-        p.dropThroughTimer = 0; p.batTimer = 0; p.invuln = 2.0;
-        if (!preservePlayers) { p.hearts = 3; p.alive = true; }
+        p.dropThroughTimer = 0; p.attackBuffer = 0; p.batTimer = 0; p.invuln = 2.0;
+        if (!preservePlayers) { p.hearts = 3; p.alive = true; p.speedBoost = 0; p.starTimer = 0; p.rapidTimer = 0; }
         else if (!p.alive) { p.hearts = 2; p.alive = true; }
       });
 
@@ -552,10 +552,13 @@
       if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
       if (p.kickGrace > 0) p.kickGrace = Math.max(0, p.kickGrace - dt);
       if (p.attackCd > 0) p.attackCd = Math.max(0, p.attackCd - dt);
+      if (inp.attackJust) p.attackBuffer = 0.08;
+      else if (p.attackBuffer > 0) p.attackBuffer = Math.max(0, p.attackBuffer - dt);
       if (p.batTimer > 0) p.batTimer = Math.max(0, p.batTimer - dt);
       if (p.dropThroughTimer > 0) p.dropThroughTimer = Math.max(0, p.dropThroughTimer - dt);
       if (p.speedBoost > 0) p.speedBoost = Math.max(0, p.speedBoost - dt);
       if (p.starTimer > 0) p.starTimer = Math.max(0, p.starTimer - dt);
+      if (p.rapidTimer > 0) p.rapidTimer = Math.max(0, p.rapidTimer - dt);
 
       const speedMult = p.speedBoost > 0 ? 1.32 : 1;
       const moveSpeed = p.hero.speed * speedMult;
@@ -656,7 +659,11 @@
         p.x = clamp(p.x, 2, W - p.w - 2);
       }
 
-      if ((inp.attackJust || inp.attackHeld) && p.attackCd <= 0) this.performHeroAttack(p);
+      const wantAttack = p.attackBuffer > 0 || (p.rapidTimer > 0 && inp.attackHeld);
+      if (wantAttack && p.attackCd <= 0) {
+        p.attackBuffer = 0;
+        this.performHeroAttack(p);
+      }
       if (p.batTimer > 0) this.processBatSwing(p);
 
       if (this.players.length > 1 && p.vy > 60) {
@@ -670,7 +677,10 @@
     }
 
     performHeroAttack(p) {
-      p.attackCd = p.hero.attackCooldown * (p.speedBoost > 0 ? 0.72 : 1);
+      let cd = p.hero.attackCooldown;
+      if (p.speedBoost > 0) cd *= 0.78;
+      if (p.rapidTimer > 0) cd *= 0.68;
+      p.attackCd = cd;
       const reachBox = { x: p.facing > 0 ? p.x + p.w - 2 : p.x - 18, y: p.y - 2, w: 20, h: p.h + 4 };
       for (const e of this.enemies) {
         if (e.ballState === 'ready' && aabb(reachBox, e)) {
@@ -950,7 +960,7 @@
       }
       if (Math.random() < (e.boss ? 1 : combo >= 2 ? 0.85 : 0.25)) {
         const r = Math.random();
-        const type = r < 0.14 ? 'heart' : r < 0.32 ? 'star' : r < 0.56 ? 'cocoa' : 'present';
+        const type = r < 0.12 ? 'heart' : r < 0.27 ? 'star' : r < 0.45 ? 'rapid' : r < 0.65 ? 'cocoa' : 'present';
         this.pickups.push({ type, x: clamp(e.x + e.w / 2 - 5, 12, W - 24), y: clamp(e.y, HUD_H + 8, H - 24), w: 11, h: 9, vy: -95, life: 11.0 });
       }
     }
@@ -973,6 +983,7 @@
           Audio.sfx.pickup(); this.spawnBurst(pk.x + 5, pk.y + 4, '#ffd13b', 10);
           if (pk.type === 'present') { this.awardScore(p.index, 500); this.addPopup(pk.x + 5, pk.y - 6, '+500 GIFT!', '#ffd13b'); }
           else if (pk.type === 'cocoa') { p.speedBoost = 10; this.awardScore(p.index, 250); this.addPopup(pk.x + 5, pk.y - 6, 'COCOA SPEED!', '#ff9f43'); }
+          else if (pk.type === 'rapid') { p.rapidTimer = 8.5; this.awardScore(p.index, 250); this.spawnBurst(pk.x + 5, pk.y + 4, '#6be6ff', 12); this.addPopup(pk.x + 5, pk.y - 6, 'RAPID FIRE!', '#6be6ff'); }
           else if (pk.type === 'star') { p.starTimer = 7.5; this.awardScore(p.index, 300); this.addPopup(pk.x + 5, pk.y - 6, 'STAR POWER!', '#ffd13b'); }
           else {
             const fallen = this.players.find((o) => !o.alive);
@@ -1173,6 +1184,10 @@
       if (p.starTimer > 0) {
         ctx.fillStyle = this.tick % 6 < 3 ? 'rgba(255, 215, 64, 0.35)' : 'rgba(107, 230, 255, 0.35)';
         ctx.fillRect(Math.round(p.x - 3), Math.round(p.y - 2), p.w + 6, p.h + 4);
+      } else if (p.rapidTimer > 0 && (p.rapidTimer > 2 || Math.floor(this.tick / 4) % 2 === 0)) {
+        ctx.strokeStyle = this.tick % 8 < 4 ? '#6be6ff' : '#ffd13b';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(Math.round(p.x - 2) + 0.5, Math.round(p.y - 1) + 0.5, p.w + 3, p.h + 1);
       }
       CoreSprites.drawSprite(ctx, this.baked[p.hero.id][frame], p.x - 1, p.y, p.facing > 0, 1);
       if (p.batTimer > 0 && p.hero.id === 'elf') {

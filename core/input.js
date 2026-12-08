@@ -238,6 +238,7 @@
 
     global.addEventListener('keydown', (e) => {
       if (PREVENT_KEYS.has(e.code)) e.preventDefault();
+      if (e.repeat) return;
       if (Audio) Audio.unlock();
       if (!mgr.keysDown.has(e.code)) {
         mgr.keysPressed.add(e.code);

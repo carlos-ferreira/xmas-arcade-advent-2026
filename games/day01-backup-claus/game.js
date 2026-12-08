@@ -372,7 +372,7 @@
         facing: index === 0 ? 1 : -1,
         onGround: false, onLadder: false, coyote: 0, jumpBuffer: 0,
         airJumpsLeft: heroDef.doubleJump ? 1 : 0,
-        dropThroughTimer: 0, attackCd: 0, attackBuffer: 0, batTimer: 0, batHitIds: new Set(),
+        dropThroughTimer: 0, attackCd: 0, holdFireCd: 0, attackBuffer: 0, batTimer: 0, batHitIds: new Set(),
         invuln: 2.0, kickGrace: 0, speedBoost: 0, starTimer: 0, rapidTimer: 0,
         hearts: 3, maxHearts: 3, alive: true, score: 0, animTime: 0,
       };
@@ -418,7 +418,7 @@
         const sp = this.stage.spawns[idx] || this.stage.spawns[0];
         p.x = sp.x; p.y = sp.y; p.vx = 0; p.vy = 0;
         p.onGround = false; p.onLadder = false; p.coyote = 0; p.jumpBuffer = 0;
-        p.dropThroughTimer = 0; p.attackBuffer = 0; p.batTimer = 0; p.invuln = 2.0;
+        p.dropThroughTimer = 0; p.attackCd = 0; p.holdFireCd = 0; p.attackBuffer = 0; p.batTimer = 0; p.invuln = 2.0;
         if (!preservePlayers) { p.hearts = 3; p.alive = true; p.speedBoost = 0; p.starTimer = 0; p.rapidTimer = 0; }
         else if (!p.alive) { p.hearts = 2; p.alive = true; }
       });
@@ -552,6 +552,7 @@
       if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
       if (p.kickGrace > 0) p.kickGrace = Math.max(0, p.kickGrace - dt);
       if (p.attackCd > 0) p.attackCd = Math.max(0, p.attackCd - dt);
+      if (p.holdFireCd > 0) p.holdFireCd = Math.max(0, p.holdFireCd - dt);
       if (inp.attackJust) p.attackBuffer = 0.08;
       else if (p.attackBuffer > 0) p.attackBuffer = Math.max(0, p.attackBuffer - dt);
       if (p.batTimer > 0) p.batTimer = Math.max(0, p.batTimer - dt);
@@ -659,8 +660,9 @@
         p.x = clamp(p.x, 2, W - p.w - 2);
       }
 
-      const wantAttack = p.attackBuffer > 0 || (p.rapidTimer > 0 && inp.attackHeld);
-      if (wantAttack && p.attackCd <= 0) {
+      const tapReady = p.attackBuffer > 0 && p.attackCd <= 0;
+      const holdReady = inp.attackHeld && p.attackCd <= 0 && p.holdFireCd <= 0;
+      if (tapReady || holdReady) {
         p.attackBuffer = 0;
         this.performHeroAttack(p);
       }
@@ -681,6 +683,7 @@
       if (p.speedBoost > 0) cd *= 0.78;
       if (p.rapidTimer > 0) cd *= 0.68;
       p.attackCd = cd;
+      p.holdFireCd = p.rapidTimer > 0 ? cd : cd * 2.5;
       const reachBox = { x: p.facing > 0 ? p.x + p.w - 2 : p.x - 18, y: p.y - 2, w: 20, h: p.h + 4 };
       for (const e of this.enemies) {
         if (e.ballState === 'ready' && aabb(reachBox, e)) {
@@ -983,7 +986,7 @@
           Audio.sfx.pickup(); this.spawnBurst(pk.x + 5, pk.y + 4, '#ffd13b', 10);
           if (pk.type === 'present') { this.awardScore(p.index, 500); this.addPopup(pk.x + 5, pk.y - 6, '+500 GIFT!', '#ffd13b'); }
           else if (pk.type === 'cocoa') { p.speedBoost = 10; this.awardScore(p.index, 250); this.addPopup(pk.x + 5, pk.y - 6, 'COCOA SPEED!', '#ff9f43'); }
-          else if (pk.type === 'rapid') { p.rapidTimer = 8.5; this.awardScore(p.index, 250); this.spawnBurst(pk.x + 5, pk.y + 4, '#6be6ff', 12); this.addPopup(pk.x + 5, pk.y - 6, 'RAPID FIRE!', '#6be6ff'); }
+          else if (pk.type === 'rapid') { p.rapidTimer = 8.5; p.holdFireCd = Math.min(p.holdFireCd, p.attackCd); this.awardScore(p.index, 250); this.spawnBurst(pk.x + 5, pk.y + 4, '#6be6ff', 12); this.addPopup(pk.x + 5, pk.y - 6, 'RAPID FIRE!', '#6be6ff'); }
           else if (pk.type === 'star') { p.starTimer = 7.5; this.awardScore(p.index, 300); this.addPopup(pk.x + 5, pk.y - 6, 'STAR POWER!', '#ffd13b'); }
           else {
             const fallen = this.players.find((o) => !o.alive);

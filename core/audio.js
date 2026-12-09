@@ -4,47 +4,475 @@
   const Storage = global.XmasStorage;
   const prefs = Storage ? Storage.getPrefs() : { muted: false, bgm: true };
 
-  // Built-in festive chiptune BGM presets (any new Advent game can pick a preset or pass its own!)
-  const BGM_PRESETS = {
-    jingleArcade: {
-      stepMs: 155,
-      melody: [
-        659, 659, 659, 0, 659, 659, 659, 0,
-        659, 784, 523, 587, 659, 0, 0, 0,
-        698, 698, 698, 698, 698, 659, 659, 659,
-        659, 587, 587, 659, 587, 0, 784, 0,
-        659, 659, 659, 0, 659, 659, 659, 0,
-        659, 784, 523, 587, 659, 0, 0, 0,
-        698, 698, 698, 698, 698, 659, 659, 784,
-        784, 698, 587, 523, 0, 392, 523, 0,
-      ],
-      bass: [
-        261, 0, 196, 0, 261, 0, 196, 0,
-        261, 0, 196, 0, 261, 196, 220, 246,
-        174, 0, 220, 0, 261, 0, 196, 0,
-        146, 0, 196, 0, 196, 220, 246, 196,
-        261, 0, 196, 0, 261, 0, 196, 0,
-        261, 0, 196, 0, 261, 196, 220, 246,
-        174, 0, 220, 0, 261, 0, 196, 0,
-        196, 0, 196, 0, 261, 0, 130, 0,
-      ],
+  // Clean equal-temperament note-name parser ('C4', 'F#5', 'Bb3', 0/null -> rest)
+  const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const noteCache = new Map();
+  function noteHz(n) {
+    if (!n) return 0;
+    if (typeof n === 'number') return n;
+    if (noteCache.has(n)) return noteCache.get(n);
+    const m = /^([A-G])([#b]?)(-?\d)$/.exec(n);
+    if (!m) return 0;
+    let semi = SEMI[m[1]];
+    if (m[2] === '#') semi += 1;
+    else if (m[2] === 'b') semi -= 1;
+    const midi = (parseInt(m[3], 10) + 1) * 12 + semi;
+    const hz = 440 * Math.pow(2, (midi - 69) / 12);
+    noteCache.set(n, hz);
+    return hz;
+  }
+
+  // ===== MULTI-SECTION HOLIDAY CHIPTUNE COMPOSITIONS =====
+  // Each song has distinct sections (A, B, C...) + harmony chords + drum styles,
+  // and each game mood cycles through a multi-song playlist with rotating voicings
+  // and live arrangement layers so the music evolves instead of looping identically!
+  const SONGS = {
+    // 1. Jingle Bells (Full Chorus + Verse + Festive Bridge!)
+    jingleFull: {
+      stepMs: 148,
+      drumStyle: 'bounce',
+      order: ['A', 'B', 'C', 'B'],
+      sections: {
+        A: {
+          lead: [
+            'E5',0,'E5',0,'E5',0,0,0, 'E5',0,'E5',0,'E5',0,0,0,
+            'E5',0,'G5',0,'C5',0,'D5',0, 'E5',0,0,0,0,0,0,0,
+            'F5',0,'F5',0,'F5',0,'F5',0, 'F5',0,'E5',0,'E5',0,'E5','E5',
+            'E5',0,'D5',0,'D5',0,'E5',0, 'D5',0,0,0,'G5',0,0,0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'C3',0,'G3',0, 'C3',0,'G3',0,'C3',0,'E3',0,
+            'C3',0,'G3',0,'A3',0,'G3',0, 'C3',0,'E3',0,'G3',0,'C3',0,
+            'F3',0,'C4',0,'F3',0,'A3',0, 'C3',0,'G3',0,'C3',0,'E3',0,
+            'D3',0,'A3',0,'D3',0,'F#3',0, 'G3',0,'D3',0,'G3',0,'B3',0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['C4','E4','G4'], ['C4','E4','G4'], ['C4','E4','G4'],
+            ['F4','A4','C5'], ['C4','E4','G4'], ['D4','F#4','A4'], ['G4','B4','D5'],
+          ],
+        },
+        B: {
+          lead: [
+            'E5',0,'E5',0,'E5',0,0,0, 'E5',0,'E5',0,'E5',0,0,0,
+            'E5',0,'G5',0,'C5',0,'D5',0, 'E5',0,0,0,0,0,0,0,
+            'F5',0,'F5',0,'F5',0,'F5',0, 'F5',0,'E5',0,'E5',0,'E5','E5',
+            'G5',0,'G5',0,'F5',0,'D5',0, 'C5',0,0,0,0,0,'G4',0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'C3',0,'G3',0, 'C3',0,'G3',0,'C3',0,'E3',0,
+            'C3',0,'G3',0,'A3',0,'B3',0, 'C4',0,'G3',0,'E3',0,'C3',0,
+            'F3',0,'C4',0,'F3',0,'A3',0, 'C3',0,'G3',0,'E3',0,'C3',0,
+            'G3',0,'B3',0,'D4',0,'G3',0, 'C3',0,'G3',0,'C3',0,0,0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['C4','E4','G4'], ['C4','E4','G4'], ['C4','E4','G4'],
+            ['F4','A4','C5'], ['C4','E4','G4'], ['G4','B4','D5'], ['C4','E4','G4'],
+          ],
+        },
+        C: {
+          // Dashing through the snow (verse!)
+          lead: [
+            'G4',0,'E5',0,'D5',0,'C5',0, 'G4',0,0,0,0,0,'G4','G4',
+            'G4',0,'E5',0,'D5',0,'C5',0, 'A4',0,0,0,0,0,0,0,
+            'A4',0,'F5',0,'E5',0,'D5',0, 'B4',0,0,0,0,0,'G5',0,
+            'G5',0,'G5',0,'F5',0,'D5',0, 'E5',0,0,0,0,0,0,0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'E3',0,'G3',0, 'C3',0,'G3',0,'E3',0,'C3',0,
+            'C3',0,'G3',0,'E3',0,'G3',0, 'F3',0,'C4',0,'A3',0,'F3',0,
+            'F3',0,'C4',0,'A3',0,'F3',0, 'G3',0,'D4',0,'B3',0,'G3',0,
+            'G3',0,'B3',0,'D4',0,'G3',0, 'C3',0,'E3',0,'G3',0,'C3',0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['C4','E4','G4'], ['C4','E4','G4'], ['F4','A4','C5'],
+            ['F4','A4','C5'], ['G4','B4','D5'], ['G4','B4','D5'], ['C4','E4','G4'],
+          ],
+        },
+      },
     },
-    stealthSpy: {
-      stepMs: 175,
-      melody: [
-        0, 0, 587, 0, 0, 659, 698, 0,
-        587, 0, 0, 0, 523, 0, 587, 0,
-        0, 0, 523, 0, 0, 587, 659, 0,
-        698, 659, 587, 0, 440, 0, 0, 0,
-      ],
-      bass: [
-        146, 0, 174, 0, 220, 0, 174, 0,
-        146, 0, 174, 0, 207, 0, 196, 0,
-        130, 0, 164, 0, 196, 0, 164, 0,
-        146, 0, 174, 0, 220, 196, 174, 164,
-      ],
+
+    // 2. Deck the Halls (Bouncy Fa-La-La Arcade!)
+    deckHalls: {
+      stepMs: 145,
+      drumStyle: 'bounce',
+      order: ['A', 'A', 'B', 'A'],
+      sections: {
+        A: {
+          lead: [
+            'G5',0,0,'F5','E5',0,'D5',0, 'C5',0,'D5',0,'E5',0,'C5',0,
+            'D5','E5','F5','D5','E5',0,0,'D5', 'C5',0,'B4',0,'C5',0,0,0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'C3',0,'G3',0, 'C3',0,'G3',0,'E3',0,'C3',0,
+            'F3',0,'D3',0,'G3',0,'G3',0, 'C3',0,'G3',0,'C3',0,'E3',0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['C4','E4','G4'], ['F4','A4','C5'], ['C4','G4','C5'],
+          ],
+        },
+        B: {
+          lead: [
+            'D5',0,0,'E5','F5',0,'D5',0, 'E5',0,0,'F5','G5',0,'D5',0,
+            'E5','F#5','G5',0,'A5','B5','C6',0, 'B5',0,'A5',0,'G5',0,0,0,
+          ],
+          bass: [
+            'G3',0,'D3',0,'G3',0,'B3',0, 'C3',0,'G3',0,'G3',0,'B3',0,
+            'C3',0,'D3',0,'E3',0,'A3',0, 'D3',0,'F#3',0,'G3',0,'D3',0,
+          ],
+          chords: [
+            ['G4','B4','D5'], ['C4','E4','G4'], ['A4','C5','E5'], ['G4','B4','D5'],
+          ],
+        },
+      },
+    },
+
+    // 3. We Wish You a Merry Christmas (Peppy Arcade Mix)
+    merryWish: {
+      stepMs: 152,
+      drumStyle: 'waltz',
+      order: ['A', 'B'],
+      sections: {
+        A: {
+          lead: [
+            'G4',0,'C5',0,'C5','D5','C5','B4', 'A4',0,'A4',0,'A4',0,0,0,
+            'A4',0,'D5',0,'D5','E5','D5','C5', 'B4',0,'G4',0,'G4',0,0,0,
+            'G4',0,'E5',0,'E5','F5','E5','D5', 'C5',0,'A4',0,'G4','G4',0,0,
+            'A4',0,'D5',0,'B4',0,'C5',0, 0,0,0,0,0,0,0,0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'E3',0,'G3',0, 'F3',0,'C4',0,'A3',0,'F3',0,
+            'D3',0,'A3',0,'F#3',0,'A3',0, 'G3',0,'D4',0,'B3',0,'G3',0,
+            'E3',0,'B3',0,'G#3',0,'E3',0, 'A3',0,'E4',0,'C4',0,'A3',0,
+            'F3',0,'D3',0,'G3',0,'C3',0, 'C3',0,'G3',0,'C3',0,0,0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['F4','A4','C5'], ['D4','F#4','A4'], ['G4','B4','D5'],
+            ['E4','G#4','B4'], ['A4','C5','E5'], ['F4','G4','B4'], ['C4','E4','G4'],
+          ],
+        },
+        B: {
+          // Good tidings we bring!
+          lead: [
+            'G4',0,'C5',0,'C5',0,'C5',0, 'B4',0,0,0,'B4',0,0,0,
+            'C5',0,'B4',0,'A4',0,'G4',0, 'D5',0,0,0,0,0,0,0,
+            'E5',0,'D5',0,'C5',0,'G5',0, 'G4',0,'G4',0,0,0,'G4','G4',
+            'A4',0,'D5',0,'B4',0,'C5',0, 0,0,0,0,0,0,0,0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'E3',0,'C3',0, 'G3',0,'D4',0,'B3',0,'G3',0,
+            'A3',0,'E4',0,'C4',0,'A3',0, 'D3',0,'A3',0,'G3',0,'D3',0,
+            'C3',0,'G3',0,'E3',0,'C3',0, 'E3',0,'B3',0,'G3',0,'E3',0,
+            'F3',0,'D3',0,'G3',0,'C3',0, 'C3',0,'G3',0,'C3',0,0,0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['G4','B4','D5'], ['A4','C5','E5'], ['D4','F#4','A4'],
+            ['C4','E4','G4'], ['E4','G4','B4'], ['F4','G4','D5'], ['C4','E4','G4'],
+          ],
+        },
+      },
+    },
+
+    // 4. God Rest Ye Merry Gentlemen — Slinky Minor Stealth Groove (Day 02!)
+    merrySpy: {
+      stepMs: 162,
+      drumStyle: 'stealth',
+      order: ['A', 'B', 'C', 'A'],
+      sections: {
+        A: {
+          lead: [
+            'D4',0,'D4',0,'A4',0,'A4',0, 'G4',0,'F4',0,'E4',0,'D4',0,
+            'C4',0,'D4',0,'E4',0,'F4',0, 'G4',0,'A4',0,0,0,0,0,
+          ],
+          bass: [
+            'D2',0,'A2',0,'D3',0,'A2',0, 'Bb2',0,'F3',0,'A2',0,'E3',0,
+            'C3',0,'G3',0,'D3',0,'F3',0, 'G2',0,'D3',0,'A2',0,'E3',0,
+          ],
+          chords: [
+            ['D4','F4','A4'], ['Bb3','D4','F4'], ['C4','E4','G4'], ['A3','C#4','E4'],
+          ],
+        },
+        B: {
+          lead: [
+            'A4',0,'Bb4',0,'G4',0,'A4',0, 'Bb4',0,'C5',0,'D5',0,'A4',0,
+            'G4',0,'F4',0,'D4',0,'E4',0, 'F4',0,0,0,'G4',0,'F4','G4',
+            'A4',0,'Bb4',0,'A4',0,'G4',0, 'F4',0,'E4',0,'D4',0,0,0,
+          ],
+          bass: [
+            'D2',0,'A2',0,'G2',0,'D3',0, 'Bb2',0,'F3',0,'D3',0,'A2',0,
+            'G2',0,'D3',0,'A2',0,'E3',0, 'D2',0,'A2',0,'G2',0,'D3',0,
+            'F2',0,'C3',0,'G2',0,'D3',0, 'A2',0,'E3',0,'D2',0,'A2',0,
+          ],
+          chords: [
+            ['D4','F4','A4'], ['Bb3','D4','F4'], ['G3','Bb3','D4'], ['D4','F4','A4'],
+            ['F4','A4','C5'], ['A3','C#4','E4'],
+          ],
+        },
+        C: {
+          // Cool sneaking bass-led spy break!
+          lead: [
+            0,0,'A4',0,0,0,'Bb4','A4', 'G4',0,0,0,'F4',0,'E4',0,
+            0,0,'D4',0,0,'F4','A4',0, 'G4',0,'E4',0,'D4',0,0,0,
+          ],
+          bass: [
+            'D2',0,'F2',0,'A2',0,'G2',0, 'D2',0,'F2',0,'Ab2',0,'G2',0,
+            'C2',0,'E2',0,'G2',0,'F2',0, 'A2',0,'G2',0,'F2',0,'E2',0,
+          ],
+          chords: [
+            ['D4','F4','A4'], ['G3','Bb3','D4'], ['C4','E4','G4'], ['A3','C#4','E4'],
+          ],
+        },
+      },
+    },
+
+    // 5. Carol of the Bells (Works great in BOTH Stealth tension AND Fast Survivor Action!)
+    carolAction: {
+      stepMs: 128,
+      drumStyle: 'drive',
+      order: ['A', 'B', 'C', 'D'],
+      sections: {
+        A: {
+          lead: [
+            'G5',0,'F#5','G5','E5',0, 'G5',0,'F#5','G5','E5',0,
+            'G5',0,'F#5','G5','E5',0, 'G5',0,'F#5','G5','E5',0,
+          ],
+          bass: [
+            'E3',0,0,'E3',0,0, 'D3',0,0,'D3',0,0,
+            'C3',0,0,'C3',0,0, 'B2',0,0,'B2',0,0,
+          ],
+          chords: [
+            ['E4','G4','B4'], ['D4','F#4','A4'], ['C4','E4','G4'], ['B3','D#4','F#4'],
+          ],
+        },
+        B: {
+          lead: [
+            'B5',0,'A5','B5','G5',0, 'B5',0,'A5','B5','G5',0,
+            'E6',0,'E6','E6','D6','C6', 'B5',0,'B5','B5','A5','G5',
+          ],
+          bass: [
+            'E3',0,'B3',0,'E3',0, 'G3',0,'D4',0,'G3',0,
+            'C3',0,'G3',0,'C4',0, 'E3',0,'B3',0,'G3',0,
+          ],
+          chords: [
+            ['E4','G4','B4'], ['G4','B4','D5'], ['C4','E4','G4'], ['E4','G4','B4'],
+          ],
+        },
+        C: {
+          lead: [
+            'A5',0,'A5','A5','B5','A5', 'G5',0,'F#5','G5','E5',0,
+            'B4','C#5','D#5','E5','F#5','G5', 'A5',0,'B5',0,'A5',0,
+          ],
+          bass: [
+            'A2',0,'E3',0,'A3',0, 'E3',0,'B3',0,'E3',0,
+            'B2',0,'F#3',0,'B3',0, 'B2',0,'D#3',0,'F#3',0,
+          ],
+          chords: [
+            ['A4','C5','E5'], ['E4','G4','B4'], ['B3','D#4','F#4'], ['B3','F#4','A4'],
+          ],
+        },
+        D: {
+          lead: [
+            'E5',0,'F#5','G5','A5','B5', 'C6',0,'B5',0,'A5',0,
+            'G5',0,'F#5',0,'E5',0, 'B5',0,0,0,0,0,
+          ],
+          bass: [
+            'E3',0,'G3',0,'B3',0, 'C3',0,'E3',0,'G3',0,
+            'A2',0,'B2',0,'E3',0, 'B2',0,'D#3',0,'F#3',0,
+          ],
+          chords: [
+            ['E4','G4','B4'], ['C4','E4','G4'], ['A3','C4','E4'], ['B3','D#4','F#4'],
+          ],
+        },
+      },
+    },
+
+    // 6. Up on the Housetop — High-Energy Rooftop Runner! (Day 03!)
+    housetopDash: {
+      stepMs: 126,
+      drumStyle: 'gallop',
+      order: ['A', 'A', 'B', 'C'],
+      sections: {
+        A: {
+          lead: [
+            'G5',0,'G5','A5','G5',0,'E5',0, 'C5',0,'E5',0,'G5',0,0,0,
+            'A5',0,'A5',0,'G5',0,'E5',0, 'D5',0,'G5',0,'G5',0,0,0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'C3',0,'G3',0, 'C3',0,'E3',0,'G3',0,'C3',0,
+            'F3',0,'C4',0,'C3',0,'G3',0, 'G3',0,'D3',0,'G3',0,'B3',0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['C4','E4','G4'], ['F4','A4','C5'], ['G4','B4','D5'],
+          ],
+        },
+        B: {
+          // Ho ho ho, who wouldn't go!
+          lead: [
+            'F5',0,'F5',0,'A5',0,0,0, 'G5',0,'G5','G5','E5',0,0,0,
+            'D5',0,'D5',0,'F5',0,0,0, 'E5',0,'G5','G5','C5',0,0,0,
+          ],
+          bass: [
+            'F3',0,'C4',0,'F3',0,'A3',0, 'C3',0,'G3',0,'C3',0,'E3',0,
+            'G3',0,'D4',0,'G3',0,'B3',0, 'C3',0,'G3',0,'C3',0,'E3',0,
+          ],
+          chords: [
+            ['F4','A4','C5'], ['C4','E4','G4'], ['G4','B4','D5'], ['C4','E4','G4'],
+          ],
+        },
+        C: {
+          // Click click click! Down through the chimney!
+          lead: [
+            'G5',0,'G5',0,'A5',0,'G5',0, 'E5',0,'C5',0,'E5',0,'G5',0,
+            'A5',0,'A5','A5','G5',0,'F5',0, 'E5',0,'D5',0,'C5',0,0,0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'A3',0,'E3',0, 'C3',0,'G3',0,'E3',0,'C3',0,
+            'F3',0,'C4',0,'G3',0,'B3',0, 'C3',0,'G3',0,'C3',0,0,0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['A4','C5','E5'], ['F4','A4','D5'], ['C4','E4','G4'],
+          ],
+        },
+      },
+    },
+
+    // 7. Joy to the World — Turbo Sleigh Chiptune! (Day 03 playlist #2!)
+    joyTurbo: {
+      stepMs: 132,
+      drumStyle: 'gallop',
+      order: ['A', 'B'],
+      sections: {
+        A: {
+          lead: [
+            'C6',0,'B5',0,'A5',0,'G5',0, 0,'F5','E5',0,'D5',0,'C5',0,
+            0,0,'G5',0,'A5',0,0,'A5', 'B5',0,0,'B5','C6',0,0,0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'F3',0,'C3',0, 'G3',0,'C3',0,'G3',0,'C3',0,
+            'G3',0,'B3',0,'F3',0,'C4',0, 'G3',0,'D4',0,'C3',0,'G3',0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['F4','G4','C5'], ['F4','A4','C5'], ['G4','C5','E5'],
+          ],
+        },
+        B: {
+          lead: [
+            'C6','C6','B5','A5','G5',0,'G5','F5', 'E5',0,'C6','C6','B5','A5','G5',0,
+            'E5','E5','E5','E5','E5','F5','G5',0, 'F5','E5','D5','D5','D5','E5','F5',0,
+            'E5','D5','C5',0,'C6',0,'A5',0, 'G5',0,'F5','E5','D5',0,'C5',0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'C3',0,'G3',0, 'C3',0,'G3',0,'C3',0,'E3',0,
+            'C3',0,'G3',0,'C3',0,'E3',0, 'G3',0,'D4',0,'G3',0,'B3',0,
+            'C3',0,'E3',0,'F3',0,'A3',0, 'G3',0,'B3',0,'C3',0,'G3',0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['C4','E4','G4'], ['C4','E4','G4'], ['G4','B4','D5'],
+            ['C4','F4','A4'], ['G4','B4','C5'],
+          ],
+        },
+      },
+    },
+
+    // 8. Nutcracker March — Heroic Action Chiptune (Day 04 Survivor playlist #2!)
+    nutcrackerBlitz: {
+      stepMs: 124,
+      drumStyle: 'drive',
+      order: ['A', 'B', 'A', 'C'],
+      sections: {
+        A: {
+          lead: [
+            'G5',0,'G5','G5','G5',0,'E5',0, 'A5',0,'G5',0,'E5',0,0,0,
+            'C6',0,'B5','A5','G5',0,'F#5',0, 'G5',0,'D5',0,'G5',0,0,0,
+          ],
+          bass: [
+            'G2',0,'D3',0,'G3',0,'B3',0, 'C3',0,'G3',0,'C3',0,'G3',0,
+            'A2',0,'E3',0,'D3',0,'A3',0, 'G2',0,'D3',0,'G2',0,'D3',0,
+          ],
+          chords: [
+            ['G4','B4','D5'], ['C4','E4','G4'], ['A4','C5','D5'], ['G4','B4','D5'],
+          ],
+        },
+        B: {
+          lead: [
+            'D5','E5','F#5','G5','A5',0,'F#5',0, 'G5','A5','B5','C6','D6',0,'B5',0,
+            'C6',0,'A5',0,'B5',0,'G5',0, 'A5',0,'F#5',0,'D5',0,0,0,
+          ],
+          bass: [
+            'D3',0,'A3',0,'D3',0,'F#3',0, 'G2',0,'D3',0,'G3',0,'B3',0,
+            'C3',0,'A2',0,'G2',0,'E3',0, 'D3',0,'A3',0,'D3',0,'A2',0,
+          ],
+          chords: [
+            ['D4','F#4','A4'], ['G4','B4','D5'], ['C4','E4','G4'], ['D4','F#4','A4'],
+          ],
+        },
+        C: {
+          // Sugar Plum Sparkle Bridge!
+          lead: [
+            'E5',0,'G5',0,'E5',0,'D#5',0, 'E5',0,'C5',0,'B4',0,0,0,
+            'A4',0,'C5',0,'F#5',0,'E5',0, 'D#5',0,'B4',0,'E5',0,0,0,
+          ],
+          bass: [
+            'E2',0,'B2',0,'E3',0,'B2',0, 'C3',0,'G3',0,'B2',0,'F#3',0,
+            'A2',0,'E3',0,'A2',0,'C3',0, 'B2',0,'F#3',0,'E2',0,'B2',0,
+          ],
+          chords: [
+            ['E4','G4','B4'], ['C4','E4','B4'], ['A3','C4','E4'], ['B3','D#4','F#4'],
+          ],
+        },
+      },
+    },
+
+    // 9. Silent Night — Mellow Stealth Music-Box Break (Day 02 playlist #2!)
+    silentBox: {
+      stepMs: 185,
+      drumStyle: 'stealth',
+      order: ['A', 'B'],
+      sections: {
+        A: {
+          lead: [
+            'G4',0,0,'A4','G4',0,'E4',0, 0,0,0,0, 'G4',0,0,'A4','G4',0,'E4',0, 0,0,0,0,
+            'D5',0,0,0,'D5',0,'B4',0, 0,0,0,0, 'C5',0,0,0,'C5',0,'G4',0, 0,0,0,0,
+          ],
+          bass: [
+            'C3',0,'G3',0,'E3',0,'G3',0, 'C3',0,'G3',0, 'C3',0,'G3',0,'E3',0,'G3',0, 'C3',0,'G3',0,
+            'G2',0,'D3',0,'B3',0,'D3',0, 'G2',0,'D3',0, 'C3',0,'G3',0,'E3',0,'G3',0, 'C3',0,'G3',0,
+          ],
+          chords: [
+            ['C4','E4','G4'], ['C4','E4','G4'], ['G3','B3','D4'], ['C4','E4','G4'],
+          ],
+        },
+        B: {
+          lead: [
+            'A4',0,0,0,'A4',0,'C5',0, 'B4',0,'A4',0, 'G4',0,0,'A4','G4',0,'E4',0, 0,0,0,0,
+            'D5',0,0,0,'D5',0,'F5',0, 'D5',0,'B4',0, 'C5',0,0,0,'E5',0,0,0, 'C5',0,'G4','E4',
+          ],
+          bass: [
+            'F2',0,'C3',0,'A3',0,'C3',0, 'F2',0,'C3',0, 'C3',0,'G3',0,'E3',0,'G3',0, 'C3',0,'G3',0,
+            'G2',0,'D3',0,'B3',0,'D3',0, 'G2',0,'B2',0, 'C3',0,'G3',0,'E3',0,'G3',0, 'C3',0,0,0,
+          ],
+          chords: [
+            ['F4','A4','C5'], ['C4','E4','G4'], ['G3','B3','D4'], ['C4','E4','G4'],
+          ],
+        },
+      },
     },
   };
+
+  // Curated Multi-Song Holiday Playlists (every game cycles through varied songs + arrangements!)
+  const BGM_PLAYLISTS = {
+    jingleArcade:  ['jingleFull', 'deckHalls', 'merryWish'],
+    stealthSpy:    ['merrySpy', 'carolAction', 'silentBox'],
+    rooftopDash:   ['housetopDash', 'joyTurbo', 'deckHalls'],
+    survivorBlitz: ['carolAction', 'nutcrackerBlitz', 'housetopDash'],
+  };
+
+  // Arrangement styles rotate each pass through a song so it stays fresh & musical!
+  const ARRANGEMENTS = [
+    { leadType: 'triangle', leadVol: 0.19, arp: false, octShift: 1,   bells: true,  harmony: false },
+    { leadType: 'square',   leadVol: 0.11, arp: true,  octShift: 1,   bells: true,  harmony: true  },
+    { leadType: 'triangle', leadVol: 0.17, arp: true,  octShift: 2,   bells: false, harmony: false }, // sparkling music-box high octave!
+    { leadType: 'square',   leadVol: 0.12, arp: true,  octShift: 1,   bells: true,  harmony: true  },
+  ];
 
   const AudioEngine = {
     ctx: null,
@@ -53,10 +481,17 @@
     bgmTimer: null,
     bgmStep: 0,
     activeTrack: 'jingleArcade',
+    playlist: ['jingleFull'],
+    playlistIdx: 0,
+    songLoopCount: 0,
+    sectionIdx: 0,
+    sectionStep: 0,
     masterGain: null,
     sfxGain: null,
     bgmGain: null,
-    presets: BGM_PRESETS,
+    bgmFilter: null,
+    presets: BGM_PLAYLISTS,
+    songs: SONGS,
 
     init() {
       if (this.ctx) {
@@ -74,9 +509,18 @@
       this.sfxGain.gain.value = 0.78;
       this.sfxGain.connect(this.masterGain);
 
+      // Warm low-pass filter on the BGM bus so chiptune stays cozy & never harsh!
       this.bgmGain = this.ctx.createGain();
-      this.bgmGain.gain.value = 0.21;
-      this.bgmGain.connect(this.masterGain);
+      this.bgmGain.gain.value = 0.22;
+      if (typeof this.ctx.createBiquadFilter === 'function') {
+        this.bgmFilter = this.ctx.createBiquadFilter();
+        this.bgmFilter.type = 'lowpass';
+        this.bgmFilter.frequency.value = 2600;
+        this.bgmGain.connect(this.bgmFilter);
+        this.bgmFilter.connect(this.masterGain);
+      } else {
+        this.bgmGain.connect(this.masterGain);
+      }
     },
 
     unlock() {
@@ -108,7 +552,7 @@
     },
 
     tone(freq, dur, type = 'square', vol = 0.24, delay = 0, slideTo = null, target = 'sfx') {
-      if (!this.ctx || this.muted) return;
+      if (!this.ctx || this.muted || !freq) return;
       const now = this.ctx.currentTime + delay;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -126,7 +570,7 @@
       osc.stop(now + dur + 0.02);
     },
 
-    noise(dur, vol = 0.18, delay = 0, highpass = 900) {
+    noise(dur, vol = 0.18, delay = 0, highpass = 900, target = 'sfx') {
       if (!this.ctx || this.muted) return;
       const now = this.ctx.currentTime + delay;
       const size = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
@@ -143,8 +587,29 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       src.connect(filter);
       filter.connect(gain);
-      gain.connect(this.sfxGain);
+      gain.connect(target === 'bgm' ? this.bgmGain : this.sfxGain);
       src.start(now);
+    },
+
+    playDrum(style, step, bellsOn) {
+      const beat = step % 8;
+      if (style === 'stealth') {
+        if (beat === 0) this.tone(105, 0.07, 'sine', 0.16, 0, 46, 'bgm');
+        if (beat === 4) this.noise(0.025, 0.035, 0, 4200, 'bgm');
+        if (bellsOn && beat === 6) this.noise(0.02, 0.025, 0, 7200, 'bgm');
+      } else if (style === 'waltz') {
+        if (step % 6 === 0) this.tone(118, 0.08, 'sine', 0.2, 0, 48, 'bgm');
+        if (step % 6 === 2 || step % 6 === 4) this.noise(0.02, 0.03, 0, 6200, 'bgm');
+      } else if (style === 'gallop' || style === 'drive') {
+        if (beat === 0 || (style === 'drive' && beat === 4)) this.tone(132, 0.075, 'sine', 0.22, 0, 46, 'bgm');
+        if (beat === 4 || (style === 'gallop' && beat === 6)) this.noise(0.04, 0.06, 0, 2200, 'bgm');
+        if (bellsOn && beat % 2 === 1) this.noise(0.02, 0.032, 0, 6800, 'bgm');
+      } else {
+        // bounce
+        if (beat === 0 || beat === 4) this.tone(124, 0.075, 'sine', 0.2, 0, 48, 'bgm');
+        if (beat === 2 || beat === 6) this.noise(0.028, 0.042, 0, 5600, 'bgm');
+        if (bellsOn && beat === 7) this.noise(0.022, 0.03, 0, 7600, 'bgm');
+      }
     },
 
     // Rich shared library of retro arcade + stealth + festive SFX
@@ -182,7 +647,6 @@
       hurry() {
         for (let i = 0; i < 4; i++) AudioEngine.tone(i % 2 === 0 ? 740 : 587, 0.09, 'square', 0.22, i * 0.11);
       },
-      // Action / Snowball SFX
       frost() {
         AudioEngine.tone(720, 0.07, 'triangle', 0.18, 0, 1280);
         AudioEngine.noise(0.06, 0.12, 0, 2400);
@@ -210,7 +674,6 @@
         AudioEngine.tone(base, 0.08, 'square', 0.24, 0, base * 1.45);
         AudioEngine.tone(base * 1.5, 0.1, 'triangle', 0.2, 0.05, base * 2);
       },
-      // Stealth / Tactical SFX
       creak() {
         AudioEngine.tone(175, 0.14, 'sawtooth', 0.16, 0, 125);
         AudioEngine.tone(210, 0.08, 'triangle', 0.12, 0.05, 160);
@@ -257,26 +720,120 @@
       },
     },
 
+    getCurrentSong() {
+      const songKey = this.playlist[this.playlistIdx % this.playlist.length];
+      return SONGS[songKey] || SONGS.jingleFull;
+    },
+
+    stepSongScheduler() {
+      if (!this.bgmEnabled || this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const song = this.getCurrentSong();
+      const secKey = song.order[this.sectionIdx % song.order.length];
+      const sec = song.sections[secKey];
+      const len = sec.lead.length;
+      const step = this.sectionStep;
+      const arr = ARRANGEMENTS[(this.songLoopCount + this.sectionIdx) % ARRANGEMENTS.length];
+
+      const leadNote = noteHz(sec.lead[step]);
+      const bassNote = noteHz(sec.bass[step % sec.bass.length]);
+
+      if (leadNote > 0) {
+        const freq = arr.octShift === 2 && leadNote > 784 ? leadNote : leadNote * arr.octShift;
+        this.tone(freq, 0.115, arr.leadType, arr.leadVol, 0, null, 'bgm');
+        // Soft counter-harmony shimmer on select passes!
+        if (arr.harmony && step % 2 === 0) {
+          this.tone(freq * 0.5, 0.1, 'sine', 0.075, 0, null, 'bgm');
+        }
+      }
+
+      if (bassNote > 0) {
+        this.tone(bassNote, 0.14, 'triangle', 0.24, 0, null, 'bgm');
+      }
+
+      // Sparkling chord arpeggio channel!
+      if (arr.arp && sec.chords && sec.chords.length > 0 && step % 2 === 0) {
+        const chordIdx = Math.floor((step / len) * sec.chords.length) % sec.chords.length;
+        const chord = sec.chords[chordIdx];
+        const arpHz = noteHz(chord[(step >> 1) % chord.length]);
+        if (arpHz > 0) this.tone(arpHz, 0.09, 'sine', 0.08, 0, null, 'bgm');
+      }
+
+      this.playDrum(song.drumStyle, step, arr.bells);
+
+      this.bgmStep++;
+      this.sectionStep++;
+      if (this.sectionStep >= len) {
+        this.sectionStep = 0;
+        this.sectionIdx++;
+        if (this.sectionIdx >= song.order.length) {
+          this.sectionIdx = 0;
+          this.songLoopCount++;
+          // Seamlessly advance to the NEXT holiday song in the playlist!
+          if (this.playlist.length > 1) {
+            this.playlistIdx = (this.playlistIdx + 1) % this.playlist.length;
+            this.restartBgmTimer();
+          }
+        }
+      }
+    },
+
+    restartBgmTimer() {
+      if (this.bgmTimer) {
+        global.clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+      if (!this.bgmEnabled) return;
+      const song = this.getCurrentSong();
+      this.bgmTimer = global.setInterval(() => this.stepSongScheduler(), song.stepMs || 150);
+    },
+
+    nextTrack() {
+      if (this.playlist.length > 1) {
+        this.playlistIdx = (this.playlistIdx + 1) % this.playlist.length;
+        this.sectionIdx = 0;
+        this.sectionStep = 0;
+        this.songLoopCount++;
+        if (this.bgmEnabled) this.restartBgmTimer();
+      }
+    },
+
     startBgm(trackOrName = 'jingleArcade') {
       this.activeTrack = trackOrName;
       if (!this.bgmEnabled) return;
       this.stopBgm();
       this.init();
-      const track = typeof trackOrName === 'string'
-        ? (BGM_PRESETS[trackOrName] || BGM_PRESETS.jingleArcade)
-        : trackOrName;
+
+      if (typeof trackOrName === 'string') {
+        if (BGM_PLAYLISTS[trackOrName]) {
+          this.playlist = BGM_PLAYLISTS[trackOrName].slice();
+        } else if (SONGS[trackOrName]) {
+          this.playlist = [trackOrName];
+        } else {
+          this.playlist = BGM_PLAYLISTS.jingleArcade.slice();
+        }
+        this.playlistIdx = 0;
+        this.sectionIdx = 0;
+        this.sectionStep = 0;
+        this.bgmStep = 0;
+        this.songLoopCount = 0;
+        this.restartBgmTimer();
+        return;
+      }
+
+      // Backward-compatible legacy custom { melody, bass, stepMs } object
+      const custom = trackOrName;
       this.bgmStep = 0;
-      const len = Math.max(track.melody.length, track.bass.length);
+      const len = Math.max(custom.melody.length, custom.bass.length);
       this.bgmTimer = global.setInterval(() => {
         if (!this.bgmEnabled || this.muted || !this.ctx || this.ctx.state !== 'running') return;
         const idx = this.bgmStep % len;
-        const m = track.melody[idx % track.melody.length] || 0;
-        const b = track.bass[idx % track.bass.length] || 0;
-        if (m > 0) this.tone(m, 0.1, 'square', 0.16, 0, null, 'bgm');
-        if (b > 0) this.tone(b, 0.12, 'triangle', 0.26, 0, null, 'bgm');
-        if (idx % 4 === 2) this.noise(0.02, 0.04, 0, 5500);
+        const m = noteHz(custom.melody[idx % custom.melody.length]);
+        const b = noteHz(custom.bass[idx % custom.bass.length]);
+        if (m > 0) this.tone(m, 0.1, 'triangle', 0.18, 0, null, 'bgm');
+        if (b > 0) this.tone(b, 0.12, 'triangle', 0.24, 0, null, 'bgm');
+        if (idx % 4 === 2) this.noise(0.02, 0.04, 0, 5500, 'bgm');
         this.bgmStep++;
-      }, track.stepMs || 160);
+      }, custom.stepMs || 160);
     },
 
     stopBgm() {

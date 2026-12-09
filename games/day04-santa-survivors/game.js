@@ -513,7 +513,7 @@
       // Immediate starter wave so action begins right away!
       for (let i = 0; i < 6; i++) this.spawnEnemy('ginger');
 
-      Audio.startBgm('jingleArcade');
+      Audio.startBgm('survivorBlitz');
       this.notifyUI();
     }
 

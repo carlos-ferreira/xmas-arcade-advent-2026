@@ -337,7 +337,7 @@
       this.players = [this.makePlayer(0)];
       if (this.numPlayers === 2) this.players.push(this.makePlayer(1));
 
-      Audio.startBgm('jingleArcade');
+      Audio.startBgm('rooftopDash');
       this.notifyUI();
     }
 

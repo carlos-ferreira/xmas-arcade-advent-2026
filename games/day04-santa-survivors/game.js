@@ -33,24 +33,28 @@
 
   const BOSS_SCHEDULE = [
     {
-      time: 42, id: 'megaGinger', name: 'MEGA GINGERBREAD', sprite: 'ginger', scale: 1.9,
-      w: 24, h: 25, hp: 280, speed: 44, score: 1200, barColor: '#e59a54',
-      weak: null, pattern: 'crumbRing', shootCd: 2.2, summon: 'ginger',
+      time: 42, tier: 1, id: 'megaGinger', name: 'MEGA GINGERBREAD', sprite: 'ginger', scale: 1.9,
+      w: 24, h: 25, hp: 540, speed: 46, score: 1200, barColor: '#e59a54',
+      weak: null, pattern: 'crumbRing', shootCd: 1.9, bulletSpd: 96,
+      chargeCd: 7.5, chargeSpd: 185, summon: 'ginger', summonCount: 2,
     },
     {
-      time: 84, id: 'megaGolem', name: 'MEGA SNOW GOLEM', sprite: 'golem', scale: 1.9,
-      w: 26, h: 26, hp: 420, speed: 36, score: 1800, barColor: '#6be6ff',
-      weak: 'fire', pattern: 'frostFan', shootCd: 2.0, summon: 'golem',
+      time: 84, tier: 2, id: 'megaGolem', name: 'MEGA SNOW GOLEM', sprite: 'golem', scale: 1.95,
+      w: 26, h: 26, hp: 1200, speed: 44, score: 1800, barColor: '#6be6ff',
+      weak: 'fire', pattern: 'frostFan', shootCd: 1.65, bulletSpd: 112,
+      chargeCd: 6.2, chargeSpd: 215, summon: 'golem', summonCount: 2,
     },
     {
-      time: 126, id: 'megaNutcracker', name: 'MEGA NUTCRACKER KING', sprite: 'nutcracker', scale: 1.9,
-      w: 26, h: 28, hp: 560, speed: 42, score: 2400, barColor: '#ffd13b',
-      weak: 'zap', pattern: 'tinSpiral', shootCd: 1.5, summon: 'nutcracker',
+      time: 126, tier: 3, id: 'megaNutcracker', name: 'MEGA NUTCRACKER KING', sprite: 'nutcracker', scale: 2.0,
+      w: 26, h: 28, hp: 2150, speed: 50, score: 2400, barColor: '#ffd13b',
+      weak: 'zap', pattern: 'tinSpiral', shootCd: 1.25, bulletSpd: 124,
+      chargeCd: 5.2, chargeSpd: 245, summon: 'nutcracker', summonCount: 3,
     },
     {
-      time: 168, id: 'megaKrampus', name: 'MEGA KRAMPUS BOT', sprite: 'krampus', scale: 1.9,
-      w: 30, h: 30, hp: 780, speed: 48, score: 4000, barColor: '#ff4d5a',
-      weak: null, pattern: 'krampusAll', shootCd: 1.35, summon: 'bat', isFinal: true,
+      time: 168, tier: 4, id: 'megaKrampus', name: 'MEGA KRAMPUS BOT', sprite: 'krampus', scale: 2.1,
+      w: 30, h: 30, hp: 3500, speed: 56, score: 4000, barColor: '#ff4d5a',
+      weak: null, pattern: 'krampusAll', shootCd: 1.05, bulletSpd: 136,
+      chargeCd: 4.4, chargeSpd: 275, summon: 'fruitcake', summonCount: 3, isFinal: true,
     },
   ];
 
@@ -724,7 +728,7 @@
         if (this.endlessBossTimer <= 0) {
           this.endlessBossTimer = 38;
           const bSpec = BOSS_SCHEDULE[this.bossesDefeated % BOSS_SCHEDULE.length];
-          const scale = 1.25 + Math.floor(this.bossesDefeated / BOSS_SCHEDULE.length) * 0.45;
+          const scale = Math.pow(1.42, Math.max(1, this.bossesDefeated - 3));
           this.spawnBoss(bSpec, scale);
         }
       }
@@ -836,11 +840,17 @@
 
     spawnBoss(spec, hpScale = 1) {
       const pos = this.getSpawnPosOutsideView();
-      const hp = Math.round(spec.hp * hpScale);
+      this.pushOutOfObstacles(pos, 16);
+      const coopMult = this.players.length > 1 ? 1.45 : 1;
+      const lvMult = 1 + Math.max(0, this.level - 3) * 0.08;
+      const hp = Math.round(spec.hp * hpScale * coopMult * lvMult);
+      const tier = (spec.tier || 1) + (this.endless ? Math.floor(this.bossesDefeated / BOSS_SCHEDULE.length) * 2 : 0);
       this.enemies.push({
         type: spec.id,
         boss: true,
         bossSpec: spec,
+        bossTier: tier,
+        bossPhase: 1,
         isFinal: !!spec.isFinal && !this.endless,
         x: pos.x,
         y: pos.y,
@@ -848,16 +858,22 @@
         h: spec.h,
         hp,
         maxHp: hp,
-        speed: spec.speed,
+        speed: spec.speed * (1 + Math.min(0.4, (tier - 1) * 0.05)),
         score: spec.score,
         xp: 18,
         sprite: spec.sprite,
         scale: spec.scale,
         weak: spec.weak,
         pattern: spec.pattern,
-        shootCd: 1.4,
+        patternCycle: 0,
+        shootCd: 1.25,
         spiralAngle: 0,
-        summonCd: 5.5,
+        chargeCd: Math.max(3.2, (spec.chargeCd || 6.5) - (tier - 1) * 0.2),
+        chargeTelegraph: 0,
+        chargeTimer: 0,
+        chargeAng: 0,
+        summonCd: 5.0,
+        freezeImmuneCd: 0,
         facing: 1,
         chillTimer: 0,
         frostStacks: 0,
@@ -874,7 +890,7 @@
       Audio.sfx.hurry();
       this.triggerShake(0.32, 4);
       this.input.rumble(0, 180, 0.65, 0.55);
-      this.addPopup(pos.x, pos.y - 20, `BOSS: ${spec.name}!`, spec.barColor);
+      this.addPopup(pos.x, pos.y - 20, `BOSS TIER ${tier}: ${spec.name}!`, spec.barColor);
     }
 
     updatePlayer(p, dt) {
@@ -1236,11 +1252,11 @@
       if (e.dead) return;
       let dmg = rawDmg;
 
-      // PvZ Elemental Weakness bonus (2X!)
+      // PvZ Elemental Weakness bonus (2X on mobs, 1.5X on Mega Bosses!)
       if (e.weak && e.weak === elem) {
-        dmg *= 2.0;
+        dmg *= e.boss ? 1.5 : 2.0;
         if (e.hurtFlash <= 0.02 && Math.random() < 0.32) {
-          const txt = elem === 'fire' ? 'MELT 2X!' : elem === 'ice' ? 'COOL 2X!' : 'ZAP 2X!';
+          const txt = elem === 'fire' ? (e.boss ? 'MELT!' : 'MELT 2X!') : elem === 'ice' ? 'COOL 2X!' : (e.boss ? 'ZAP!' : 'ZAP 2X!');
           const col = elem === 'fire' ? '#ff7b3b' : elem === 'ice' ? '#6be6ff' : '#ffd13b';
           this.addPopup(e.x, e.y - e.h * 0.6, txt, col);
         }
@@ -1266,15 +1282,17 @@
         if (wasBurning && e.reactCd <= 0) {
           this.triggerSteamShatter(e, ownerIdx);
         } else {
-          e.chillTimer = Math.max(e.chillTimer, 2.6 + lv * 0.25);
+          e.chillTimer = Math.max(e.chillTimer, e.boss ? 1.8 : 2.6 + lv * 0.25);
           e.frostStacks += (e.weak === 'ice' ? 1.5 : 1);
-          const freezeReq = e.boss ? 9 : 3;
-          if (e.frostStacks >= freezeReq && e.freezeTimer <= 0) {
+          const freezeReq = e.boss ? 14 : 3;
+          if (e.frostStacks >= freezeReq && e.freezeTimer <= 0 && (!e.boss || (e.freezeImmuneCd || 0) <= 0)) {
             e.frostStacks = 0;
-            e.freezeTimer = e.boss ? 0.85 : 1.45;
+            e.freezeTimer = e.boss ? 0.65 : 1.45;
+            if (e.boss) { e.freezeImmuneCd = 5.0; e.chargeTelegraph = 0; e.chargeTimer = 0; }
             Audio.sfx.freezeComplete();
             this.spawnBurst(e.x, e.y, '#c8f8ff', 8);
             if (!e.boss && Math.random() < 0.35) this.addPopup(e.x, e.y - 10, 'FROZEN!', '#6be6ff');
+            else if (e.boss) this.addPopup(e.x, e.y - 14, 'BOSS FROZEN!', '#6be6ff');
           }
         }
       } else if (elem === 'fire') {
@@ -1395,6 +1413,27 @@
         if (e.reactCd > 0) e.reactCd = Math.max(0, e.reactCd - dt);
         if (e.chillTimer > 0) e.chillTimer = Math.max(0, e.chillTimer - dt);
         if (e.freezeTimer > 0) e.freezeTimer = Math.max(0, e.freezeTimer - dt);
+        if (e.freezeImmuneCd > 0) e.freezeImmuneCd = Math.max(0, e.freezeImmuneCd - dt);
+
+        // Boss Phase Enrage Transitions (progressively harder & more intense!)
+        if (e.boss) {
+          const hpFrac = e.hp / Math.max(1, e.maxHp);
+          const wantPhase = (e.bossTier >= 4 && hpFrac <= 0.28) ? 3 : (e.bossTier >= 2 && hpFrac <= 0.55) ? 2 : 1;
+          if (wantPhase > e.bossPhase) {
+            e.bossPhase = wantPhase;
+            e.speed *= 1.18;
+            e.shootCd = Math.min(e.shootCd, 0.5);
+            Audio.sfx.alarm();
+            this.triggerShake(0.28, 4);
+            this.rings.push({ x: e.x, y: e.y, r: 8, maxR: 72, color: '#ff4d5a', life: 0.35, maxLife: 0.35 });
+            this.spawnBurst(e.x, e.y, '#ffd13b', 18);
+            this.addPopup(e.x, e.y - 18, wantPhase === 3 ? 'FINAL OVERDRIVE!' : 'BOSS RAGE MODE!', '#ff4d5a');
+            // Drop a helpful battlefield pickup on phase shift so intense boss fights stay fair!
+            const dropPos = { x: clamp(e.x + (Math.random() < 0.5 ? -44 : 44), WALL_PAD + 16, ARENA_W - WALL_PAD - 16), y: clamp(e.y, WALL_PAD + 16, ARENA_H - WALL_PAD - 16) };
+            this.pushOutOfObstacles(dropPos, 16);
+            this.spawnPowerup(dropPos.x, dropPos.y, this.pickPowerupType(true));
+          }
+        }
 
         // Fire Burn DOT!
         if (e.burnTimer > 0) {
@@ -1417,35 +1456,77 @@
 
         const target = this.nearestLivingPlayer(e.x, e.y);
         if (target && e.freezeTimer <= 0) {
-          const slow = e.chillTimer > 0 ? 0.45 : 1;
+          const slow = e.chillTimer > 0 ? (e.boss ? 0.68 : 0.45) : 1;
           const ang = Math.atan2(target.y - e.y, target.x - e.x);
           e.facing = Math.cos(ang) >= 0 ? 1 : -1;
-          e.x += Math.cos(ang) * e.speed * slow * dt;
-          e.y += Math.sin(ang) * e.speed * slow * dt;
 
-          // Regular ranged enemies & Mega Boss bullet patterns (Dash through them!)
+          // Regular ranged enemies & Mega Boss Charge + Bullet Patterns!
           if (e.boss) {
-            e.shootCd -= dt * slow;
-            if (e.shootCd <= 0) {
-              this.fireBossPattern(e, target);
+            if (e.chargeTelegraph > 0) {
+              // Pause briefly showing bright red warning line before rocketing forward!
+              e.chargeTelegraph -= dt;
+              e.chargeAng = ang;
+              if (e.chargeTelegraph <= 0) {
+                e.chargeTimer = e.bossPhase >= 2 ? 0.5 : 0.42;
+                Audio.sfx.kickBall();
+                this.spawnBurst(e.x, e.y, e.bossSpec.barColor, 10);
+              }
+            } else if (e.chargeTimer > 0) {
+              e.chargeTimer -= dt;
+              const cSpd = (e.bossSpec.chargeSpd || 210) * (e.bossPhase >= 2 ? 1.15 : 1);
+              e.x += Math.cos(e.chargeAng) * cSpd * dt;
+              e.y += Math.sin(e.chargeAng) * cSpd * dt;
+              if (this.tick % 2 === 0) {
+                this.particles.push({ x: e.x, y: e.y, vx: -Math.cos(e.chargeAng) * 20, vy: -Math.sin(e.chargeAng) * 20, life: 0.25, size: 3, color: e.bossSpec.barColor });
+              }
+              if (e.chargeTimer <= 0) {
+                // Slam ring of bullets at the end of a high-tier boss charge!
+                const ringCount = e.bossTier >= 3 ? 8 : 5;
+                for (let k = 0; k < ringCount; k++) {
+                  const a = e.chargeAng + (Math.PI * 2 * k) / ringCount;
+                  const bSpd = (e.bossSpec.bulletSpd || 105) * 0.92;
+                  this.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 4, color: e.bossSpec.barColor, life: 2.4 });
+                }
+                this.triggerShake(0.14, 3);
+              }
+            } else {
+              e.x += Math.cos(ang) * e.speed * slow * dt;
+              e.y += Math.sin(ang) * e.speed * slow * dt;
+              e.shootCd -= dt * slow;
+              if (e.shootCd <= 0) this.fireBossPattern(e, target);
+
+              e.chargeCd -= dt * (e.bossPhase >= 2 ? 1.3 : 1);
+              if (e.chargeCd <= 0 && Math.hypot(target.x - e.x, target.y - e.y) < 220) {
+                e.chargeTelegraph = 0.65;
+                e.chargeAng = ang;
+                e.chargeCd = Math.max(3.0, (e.bossSpec.chargeCd || 6.0) / (e.bossPhase >= 2 ? 1.25 : 1));
+                Audio.sfx.alertBlip();
+                this.addPopup(e.x, e.y - 18, 'DASH! CHARGE!', '#ff4d5a');
+              }
             }
+
             e.summonCd -= dt;
             if (e.summonCd <= 0 && this.enemies.length < 36) {
-              e.summonCd = 6.2;
-              for (let s = 0; s < 2; s++) {
+              e.summonCd = e.bossPhase >= 2 ? 4.8 : 6.0;
+              const cnt = (e.bossSpec.summonCount || 2) + (e.bossPhase >= 3 ? 1 : 0);
+              for (let s = 0; s < cnt; s++) {
                 this.spawnEnemy(e.bossSpec.summon || 'ginger', {
-                  x: clamp(e.x + (s === 0 ? -24 : 24), WALL_PAD, ARENA_W - WALL_PAD),
-                  y: clamp(e.y + (Math.random() - 0.5) * 24, WALL_PAD, ARENA_H - WALL_PAD),
+                  x: clamp(e.x + (Math.random() - 0.5) * 56, WALL_PAD, ARENA_W - WALL_PAD),
+                  y: clamp(e.y + (Math.random() - 0.5) * 56, WALL_PAD, ARENA_H - WALL_PAD),
                 });
               }
             }
-          } else if (e.shoot) {
-            e.shootCd -= dt * slow;
-            if (e.shootCd <= 0 && Math.hypot(target.x - e.x, target.y - e.y) < 195) {
-              e.shootCd = (ENEMY_DEFS[e.type].shootCd || 2.8);
-              const bSpd = e.shoot === 'tinShot' ? 105 : 88;
-              const col = e.shoot === 'iceOrb' ? '#6be6ff' : e.shoot === 'fireOrb' ? '#ff7b3b' : '#ffd13b';
-              this.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(ang) * bSpd, vy: Math.sin(ang) * bSpd, r: 3.5, color: col, life: 2.5 });
+          } else {
+            e.x += Math.cos(ang) * e.speed * slow * dt;
+            e.y += Math.sin(ang) * e.speed * slow * dt;
+            if (e.shoot) {
+              e.shootCd -= dt * slow;
+              if (e.shootCd <= 0 && Math.hypot(target.x - e.x, target.y - e.y) < 195) {
+                e.shootCd = (ENEMY_DEFS[e.type].shootCd || 2.8);
+                const bSpd = e.shoot === 'tinShot' ? 105 : 88;
+                const col = e.shoot === 'iceOrb' ? '#6be6ff' : e.shoot === 'fireOrb' ? '#ff7b3b' : '#ffd13b';
+                this.enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(ang) * bSpd, vy: Math.sin(ang) * bSpd, r: 3.5, color: col, life: 2.5 });
+              }
             }
           }
         }
@@ -1468,31 +1549,55 @@
     fireBossPattern(boss, target) {
       const ang = Math.atan2(target.y - boss.y, target.x - boss.x);
       const pat = boss.pattern;
-      boss.shootCd = boss.bossSpec.shootCd;
+      const enraged = boss.bossPhase >= 2;
+      const tierBonus = Math.min(35, (boss.bossTier - 1) * 8);
+      const bSpd = (boss.bossSpec.bulletSpd || 105) * (enraged ? 1.15 : 1) + tierBonus * 0.4;
+      boss.shootCd = Math.max(0.55, boss.bossSpec.shootCd * (boss.bossPhase >= 3 ? 0.68 : enraged ? 0.8 : 1));
+      boss.patternCycle = (boss.patternCycle || 0) + 1;
 
       if (pat === 'crumbRing') {
-        for (let i = 0; i < 6; i++) {
-          const a = ang + (Math.PI * 2 * i) / 6;
-          this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 88, vy: Math.sin(a) * 88, r: 4, color: '#e59a54', life: 2.8 });
+        const count = enraged ? 10 : 7;
+        for (let i = 0; i < count; i++) {
+          const a = ang + (Math.PI * 2 * i) / count;
+          this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 4, color: '#e59a54', life: 2.8 });
         }
       } else if (pat === 'frostFan') {
-        [-0.36, -0.18, 0, 0.18, 0.36].forEach((off) => {
-          this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(ang + off) * 96, vy: Math.sin(ang + off) * 96, r: 4, color: '#6be6ff', life: 2.6 });
-        });
-      } else if (pat === 'tinSpiral') {
-        boss.spiralAngle += 0.45;
-        for (let i = 0; i < 6; i++) {
-          const a = boss.spiralAngle + (Math.PI * 2 * i) / 6;
-          this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 98, vy: Math.sin(a) * 98, r: 3.5, color: '#ffd13b', life: 2.8 });
+        const half = enraged ? 3 : 2;
+        for (let k = -half; k <= half; k++) {
+          const a = ang + k * 0.17;
+          this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 4, color: '#6be6ff', life: 2.7 });
         }
-      } else {
-        // Mega Krampus Bot: alternates fiery ring & frost spread!
-        boss.spiralAngle += 0.5;
-        const count = 8;
-        const col = Math.floor(boss.spiralAngle * 2) % 2 === 0 ? '#ff4d5a' : '#6be6ff';
+        if (enraged) {
+          // Bonus fast aimed ice spike!
+          this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(ang) * (bSpd * 1.3), vy: Math.sin(ang) * (bSpd * 1.3), r: 4.5, color: '#f7f8fc', life: 2.6 });
+        }
+      } else if (pat === 'tinSpiral') {
+        boss.spiralAngle += 0.42;
+        const count = enraged ? 10 : 8;
         for (let i = 0; i < count; i++) {
           const a = boss.spiralAngle + (Math.PI * 2 * i) / count;
-          this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 102, vy: Math.sin(a) * 102, r: 4, color: col, life: 2.9 });
+          this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 3.8, color: '#ffd13b', life: 2.9 });
+        }
+        if (boss.patternCycle % 2 === 0) {
+          // Aimed 3-way sniper burst!
+          [-0.14, 0, 0.14].forEach((off) => {
+            this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(ang + off) * (bSpd * 1.22), vy: Math.sin(ang + off) * (bSpd * 1.22), r: 4, color: '#ff4d5a', life: 2.6 });
+          });
+        }
+      } else {
+        // Mega Krampus Bot (Final Boss): rotates multi-ring spiral + 5-way aimed spread!
+        boss.spiralAngle += 0.48;
+        if (boss.patternCycle % 2 === 1) {
+          const count = boss.bossPhase >= 3 ? 14 : enraged ? 12 : 10;
+          const col = boss.patternCycle % 4 === 1 ? '#ff4d5a' : '#6be6ff';
+          for (let i = 0; i < count; i++) {
+            const a = boss.spiralAngle + (Math.PI * 2 * i) / count;
+            this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * bSpd, vy: Math.sin(a) * bSpd, r: 4, color: col, life: 3.0 });
+          }
+        } else {
+          [-0.36, -0.18, 0, 0.18, 0.36].forEach((off) => {
+            this.enemyBullets.push({ x: boss.x, y: boss.y, vx: Math.cos(ang + off) * (bSpd * 1.25), vy: Math.sin(ang + off) * (bSpd * 1.25), r: 4.2, color: '#ffd13b', life: 2.7 });
+          });
         }
       }
       Audio.sfx.toss();
@@ -2006,11 +2111,13 @@
       // Active Boss HP Bar!
       const boss = this.enemies.find((e) => e.boss);
       if (boss) {
-        const bw = 180, bx = W / 2 - bw / 2, by = HUD_H + 5;
-        ctx.fillStyle = 'rgba(9, 14, 26, 0.85)'; ctx.fillRect(bx - 3, by - 2, bw + 6, 16);
-        Font.draw(ctx, boss.bossSpec.name, W / 2, by, '#ffd13b', 1, 'center');
+        const bw = 200, bx = W / 2 - bw / 2, by = HUD_H + 5;
+        ctx.fillStyle = 'rgba(9, 14, 26, 0.88)'; ctx.fillRect(bx - 3, by - 2, bw + 6, 16);
+        const phaseTxt = boss.bossPhase >= 3 ? ' [OVERDRIVE!]' : boss.bossPhase === 2 ? ' [RAGE!]' : '';
+        Font.draw(ctx, `${boss.bossSpec.name}${phaseTxt}`, W / 2, by, boss.bossPhase >= 2 ? '#ff5c6c' : '#ffd13b', 1, 'center');
         ctx.fillStyle = '#2a1c28'; ctx.fillRect(bx, by + 9, bw, 4);
-        ctx.fillStyle = boss.bossSpec.barColor; ctx.fillRect(bx, by + 9, Math.max(2, Math.round(bw * clamp(boss.hp / boss.maxHp, 0, 1))), 4);
+        ctx.fillStyle = boss.bossPhase >= 2 && this.tick % 8 < 4 ? '#ff4d5a' : boss.bossSpec.barColor;
+        ctx.fillRect(bx, by + 9, Math.max(2, Math.round(bw * clamp(boss.hp / boss.maxHp, 0, 1))), 4);
       }
 
       const p1 = this.players[0];
@@ -2238,6 +2345,22 @@
       // Ground shadow
       ctx.fillStyle = 'rgba(8, 12, 24, 0.4)';
       ctx.fillRect(Math.round(e.x - e.w * 0.4), Math.round(e.y + dh / 2 - 2), Math.round(e.w * 0.8), 3);
+
+      // Telegraphed Boss Charge Warning Line & Rage Aura!
+      if (e.boss && e.bossPhase >= 2) {
+        ctx.strokeStyle = this.tick % 6 < 3 ? 'rgba(255, 77, 90, 0.7)' : 'rgba(255, 209, 59, 0.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.w * 0.65 + 4, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (e.boss && e.chargeTelegraph > 0) {
+        ctx.strokeStyle = this.tick % 4 < 2 ? '#ff4d5a' : '#ffd13b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x + Math.cos(e.chargeAng) * 110, e.y + Math.sin(e.chargeAng) * 110);
+        ctx.stroke();
+        Font.draw(ctx, '!', e.x, dy - 16, '#ff4d5a', 2, 'center', '#090e1a');
+      }
 
       CoreSprites.drawSprite(ctx, sp, dx, dy, e.facing > 0, e.scale);
 

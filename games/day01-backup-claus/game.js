@@ -30,34 +30,34 @@
     pizza:      { w: 16, h: 12, speed: 56, maxEncase: 3, score: 500,  flying: true },
     soda:       { w: 16, h: 14, speed: 52, maxEncase: 3, score: 450,  flying: false, shoots: 'soda' },
     megahotdog: {
-      w: 26, h: 17, speed: 50, maxEncase: 3.5, score: 2000, flying: false,
+      w: 26, h: 17, speed: 52, maxEncase: 3.5, score: 2000, flying: false,
       boss: true, spriteKey: 'hotdog', bossName: 'MEGA HOT DOG', barColor: '#ff7b47',
-      maxHp: 4, jumpVel: -255, jumpMin: 1.1, jumpMax: 1.9,
+      maxHp: 4, jumpVel: -255, jumpMin: 1.0, jumpMax: 1.8,
       summonPool: ['hotdog', 'burger'], summonShout: 'HOT DOG RUSH!',
     },
     megafrybox: {
-      w: 26, h: 21, speed: 36, maxEncase: 3.5, score: 2200, flying: false, shoots: 'frySpread',
+      w: 26, h: 21, speed: 38, maxEncase: 4.0, score: 2200, flying: false, shoots: 'frySpread',
       boss: true, spriteKey: 'frybox', bossName: 'MEGA FRY BOX', barColor: '#ffd13b',
-      maxHp: 4, jumpVel: -195, jumpMin: 2.2, jumpMax: 3.4,
+      maxHp: 5, jumpVel: -200, jumpMin: 2.0, jumpMax: 3.1,
       summonPool: ['frybox', 'hotdog'], summonShout: 'EXTRA CRISPY!',
     },
     megapizza: {
-      w: 26, h: 20, speed: 58, maxEncase: 3.5, score: 2400, flying: true, shoots: 'pizzaDrop',
+      w: 26, h: 20, speed: 62, maxEncase: 4.2, score: 2400, flying: true, shoots: 'pizzaDrop',
       boss: true, spriteKey: 'pizza', bossName: 'MEGA PIZZA SLICE', barColor: '#ff9f43',
-      maxHp: 5,
+      maxHp: 6,
       summonPool: ['pizza', 'hotdog'], summonShout: 'HOT DELIVERY!',
     },
     megasoda: {
-      w: 26, h: 23, speed: 46, maxEncase: 4, score: 2600, flying: false, shoots: 'sodaSpread',
+      w: 26, h: 23, speed: 50, maxEncase: 4.5, score: 2600, flying: false, shoots: 'sodaSpread',
       boss: true, spriteKey: 'soda', bossName: 'MEGA SODA POP', barColor: '#ff4d79',
-      maxHp: 5, jumpVel: -235, jumpMin: 1.7, jumpMax: 2.7,
+      maxHp: 7, jumpVel: -245, jumpMin: 1.5, jumpMax: 2.4,
       summonPool: ['soda', 'burger'], summonShout: 'FIZZ BLAST!',
     },
     megaburger: {
-      w: 26, h: 21, speed: 38, maxEncase: 4, score: 3000, flying: false,
+      w: 26, h: 21, speed: 44, maxEncase: 5.0, score: 3000, flying: false, shoots: 'burgerRage',
       boss: true, spriteKey: 'burger', bossName: 'MEGA BURGER', barColor: '#ff4d5a',
-      maxHp: 6, jumpVel: -215, jumpMin: 2.2, jumpMax: 3.5,
-      summonPool: ['burger', 'hotdog'], summonShout: 'ORDER UP!',
+      maxHp: 8, jumpVel: -230, jumpMin: 1.8, jumpMax: 2.9,
+      summonPool: ['burger', 'hotdog', 'frybox'], summonShout: 'ORDER UP!',
     },
   };
 
@@ -836,9 +836,17 @@
         const spec = ENEMY_SPECS[e.type];
 
         if (e.boss) {
+          if (!e.enraged && e.maxHp >= 5 && e.hp <= Math.floor(e.maxHp / 2)) {
+            e.enraged = true;
+            e.baseSpeed *= 1.24;
+            Audio.sfx.hurry();
+            this.triggerShake(0.24, 3);
+            this.spawnBurst(e.x + e.w / 2, e.y + e.h / 2, '#ff4d5a', 16);
+            this.addPopup(e.x + e.w / 2, e.y - 12, 'SPICY RAGE!', '#ff4d5a');
+          }
           e.bossSummonTimer -= dt;
-          if (e.bossSummonTimer <= 0 && this.enemies.length < 4) {
-            e.bossSummonTimer = 6.2;
+          if (e.bossSummonTimer <= 0 && this.enemies.length < (e.enraged ? 5 : 4)) {
+            e.bossSummonTimer = e.enraged ? 4.8 : 6.0;
             const pool = spec.summonPool || ['hotdog', 'burger'];
             const mType = pool[Math.floor(Math.random() * pool.length)];
             const m = this.makeEnemy({
@@ -854,9 +862,9 @@
         }
 
         if (spec.shoots && e.encase < (e.boss ? 2.6 : 1.5)) {
-          e.shootTimer -= dt;
+          e.shootTimer -= dt * (e.enraged ? 1.28 : 1);
           if (e.shootTimer <= 0) {
-            const baseCd = spec.shoots === 'frySpread' ? 2.5 : spec.shoots === 'sodaSpread' ? 2.6 : spec.shoots === 'pizzaDrop' ? 2.1 : e.type === 'frybox' ? 2.5 : 2.9;
+            const baseCd = spec.shoots === 'frySpread' ? 2.4 : spec.shoots === 'sodaSpread' ? 2.4 : spec.shoots === 'pizzaDrop' ? 1.9 : spec.shoots === 'burgerRage' ? 2.0 : e.type === 'frybox' ? 2.5 : 2.9;
             e.shootTimer = baseCd / this.stage.speedMult;
             const target = this.nearestPlayer(e);
             if (target) {
@@ -867,17 +875,27 @@
               if (spec.shoots === 'fry') {
                 this.projectiles.push({ kind: 'fry', friendly: false, x: sx, y: sy, w: 9, h: 3, vx: aim * 125 * this.stage.speedMult, vy: 0, gravity: 0, life: 2.2 });
               } else if (spec.shoots === 'frySpread') {
-                [-48, 0, 48].forEach((vy) => {
-                  this.projectiles.push({ kind: 'fry', friendly: false, x: sx, y: sy, w: 9, h: 3, vx: aim * 120 * this.stage.speedMult, vy, gravity: 0, life: 2.0 });
+                const fan = e.enraged ? [-72, -36, 0, 36, 72] : [-48, 0, 48];
+                fan.forEach((vy) => {
+                  this.projectiles.push({ kind: 'fry', friendly: false, x: sx, y: sy, w: 9, h: 3, vx: aim * 122 * this.stage.speedMult, vy, gravity: 0, life: 2.0 });
                 });
               } else if (spec.shoots === 'soda') {
                 this.projectiles.push({ kind: 'sodaDrop', friendly: false, x: sx, y: sy, w: 6, h: 6, vx: aim * 95 * this.stage.speedMult, vy: -110, gravity: 340, life: 1.6 });
               } else if (spec.shoots === 'sodaSpread') {
-                [[70, -135], [108, -165], [142, -118]].forEach(([vx, vy]) => {
+                const arcs = e.enraged ? [[58, -145], [95, -172], [132, -145], [164, -110]] : [[70, -135], [108, -165], [142, -118]];
+                arcs.forEach(([vx, vy]) => {
                   this.projectiles.push({ kind: 'sodaDrop', friendly: false, x: sx, y: sy, w: 6, h: 6, vx: aim * vx * this.stage.speedMult, vy, gravity: 340, life: 1.7 });
                 });
               } else if (spec.shoots === 'pizzaDrop') {
-                this.projectiles.push({ kind: 'pizzaDrop', friendly: false, x: e.x + e.w / 2 - 4, y: e.y + e.h - 2, w: 8, h: 7, vx: aim * 52 * this.stage.speedMult, vy: -25, gravity: 240, life: 2.1 });
+                const shots = e.enraged ? [-48, 48] : [aim * 52];
+                shots.forEach((vx) => {
+                  this.projectiles.push({ kind: 'pizzaDrop', friendly: false, x: e.x + e.w / 2 - 4, y: e.y + e.h - 2, w: 8, h: 7, vx: vx * this.stage.speedMult, vy: -25, gravity: 240, life: 2.1 });
+                });
+              } else if (spec.shoots === 'burgerRage' && e.enraged) {
+                // Mega Burger fires spicy sauce arcs in both directions when enraged!
+                [[-115, -155], [-65, -185], [65, -185], [115, -155]].forEach(([vx, vy]) => {
+                  this.projectiles.push({ kind: 'sodaDrop', friendly: false, x: e.x + e.w / 2 - 3, y: e.y + 4, w: 6, h: 6, vx: vx * this.stage.speedMult, vy, gravity: 340, life: 1.8 });
+                });
               }
             }
           }
@@ -1309,6 +1327,10 @@
         ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 5, cy - 6, 3, 2); ctx.fillRect(cx - 6, cy - 4, 2, 2);
         return;
+      }
+      if (e.boss && e.enraged) {
+        ctx.fillStyle = this.tick % 6 < 3 ? 'rgba(255, 77, 90, 0.34)' : 'rgba(255, 209, 59, 0.28)';
+        ctx.fillRect(Math.round(e.x - 2), Math.round(e.y - 2), e.w + 4, e.h + 4);
       }
       CoreSprites.drawSprite(ctx, sp, e.x, e.y, e.dir > 0, scale);
       if (e.boss) {

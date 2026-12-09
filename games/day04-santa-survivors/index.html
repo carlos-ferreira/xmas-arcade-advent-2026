@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DAY 04: SANTA SURVIVORS — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c1528'/%3E%3Ccircle cx='8' cy='8' r='5' fill='%236be6ff'/%3E%3Ccircle cx='8' cy='8' r='2.5' fill='%23ffd13b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'santa-survivors',
+      title: 'SANTA SURVIVORS',
+      subtitle: 'DAY 04 &bull; ELEMENTAL MACHINE-GUN ARENA &bull; 1P / 2P CO-OP',
+      touchPrimary: { action: 'fire', label: 'FIRE', sub: 'HOLD' },
+      touchJump: { action: 'dash', label: 'DASH', sub: 'DODGE' },
+      touchPills: [],
+      mobileTip: 'Slide D-pad to move &bull; HOLD FIRE to blast Ice/Fire/Zap &bull; Tap DASH to zip through enemies &amp; bullets!',
+      deckStrip: [
+        ['STICK / DPAD', 'Move'],
+        ['HOLD X / RT / RB', 'Machine-Gun Fire'],
+        ['A / B / LB', 'Invincible Dash'],
+        ['MENU', 'Pause'],
+        ['VIEW', 'Knit Weave'],
+        ['2P PAD', 'Press Start to Join'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Controls (Simple 2-Button!)',
+          lines: [
+            'Move: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <em>(Solo also supports Arrows)</em>',
+            'Machine-Gun Fire (auto-aim!): hold <kbd>F</kbd>, <kbd>X</kbd>, or <kbd>Enter</kbd>',
+            'Invincible Dash (dodge bullets!): <kbd>Space</kbd> or <kbd>Shift</kbd>',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Co-op Controls (Drop-In!)',
+          lines: [
+            'Move: <kbd>&uarr;</kbd><kbd>&larr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd> &bull; Fire: hold <kbd>K</kbd> or <kbd>L</kbd>',
+            'Dash: <kbd>R-Shift</kbd> or <kbd>/</kbd> &bull; <em>Press <kbd>K</kbd> or 2P Start to join!</em>',
+            'Stand in a downed partner&rsquo;s green ring to <strong>REVIVE</strong> them!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'PvZ Elemental Combos!',
+          lines: [
+            '<strong>ICE + FIRE = STEAM SHATTER!</strong> &bull; <strong>ICE + ZAP = SUPER ZAP!</strong> &bull; <strong>FIRE + ZAP = OVERLOAD!</strong>',
+            'Melt <strong>Snow Golems</strong> with Fire, freeze <strong>Fruitcakes</strong> with Ice, zap <strong>Nutcrackers</strong> with Lightning!',
+          ],
+        },
+      ],
+      createGame(canvas, shell) {
+        return new window.SantaSurvivorsGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

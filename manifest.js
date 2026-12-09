@@ -31,6 +31,15 @@
       path: 'games/day03-rooftop-rush/index.html',
       players: '1-2P',
     },
+    4: {
+      id: 'santa-survivors',
+      title: 'SANTA SURVIVORS',
+      genre: 'ELEMENTAL MACHINE-GUN ARENA',
+      accent: '#6be6ff',
+      icon: 'FROST SANTA',
+      path: 'games/day04-santa-survivors/index.html',
+      players: '1-2P',
+    },
   };
 
   const DAYS = [];

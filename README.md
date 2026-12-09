@@ -6,6 +6,7 @@
 - **Day 01 — Backup Claus:** 1–2P *Snow Bros.*-style snowball bowling co-op arcade
 - **Day 02 — Silent Night Ops:** 1–2P *Door Kickers*-style cutaway stealth Santa delivery
 - **Day 03 — Rooftop Rush:** 1–2P endless rooftop parkour & chimney present runner
+- **Day 04 — Santa Survivors:** 1–2P PvZ-elements × Vampire Survivors hold-to-fire & dash arena
 
 ## Playing
 - **Desktop / Local:** Open `index.html` directly in any browser (or serve with `python3 -m http.server 4180`).

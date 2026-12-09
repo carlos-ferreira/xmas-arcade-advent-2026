@@ -163,7 +163,11 @@
       this.gems = [];
       this.powerups = [];
       this.chests = [];
+      this.crates = [];
+      this.decals = [];
       this.supplyTimer = 9.0;
+      this.crateTimer = 14.0;
+      this.smokeTimer = 0.35;
       this.rings = [];
       this.arcs = [];
       this.particles = [];
@@ -173,13 +177,8 @@
       this.camX = (ARENA_W - W) / 2;
       this.camY = (ARENA_H - H) / 2;
 
-      // Decorative snow patches & village trees
-      this.decorPatches = Array.from({ length: 28 }, (_, i) => ({
-        x: 50 + ((i * 137) % (ARENA_W - 100)),
-        y: 50 + ((i * 97) % (ARENA_H - 100)),
-        w: 18 + (i % 4) * 8,
-        h: 7 + (i % 3) * 3,
-      }));
+      // Rich North Pole Village Layout (landmarks, cover, lampposts, ice pond, pine forest!)
+      this.initVillageScenery();
       this.snowflakes = Array.from({ length: 44 }, (_, i) => ({
         x: Math.random() * W,
         y: HUD_H + Math.random() * (H - HUD_H),
@@ -193,6 +192,99 @@
       this.fixedDt = 1 / 60;
       this.boundLoop = this.loop.bind(this);
       global.requestAnimationFrame(this.boundLoop);
+    }
+
+    initVillageScenery() {
+      const cx = ARENA_W / 2, cy = ARENA_H / 2;
+      this.decorPatches = Array.from({ length: 34 }, (_, i) => ({
+        x: 42 + ((i * 137) % (ARENA_W - 84)),
+        y: 42 + ((i * 97) % (ARENA_H - 84)),
+        w: 18 + (i % 4) * 9,
+        h: 7 + (i % 3) * 3,
+      }));
+      this.icePond = { x: 642, y: 420, rx: 72, ry: 44 };
+      this.cottages = [
+        { x: 168, y: 132, roof: '#c41e25', trim: '#ffd13b', label: 'TOYS', r: 22 },
+        { x: 672, y: 132, roof: '#1fa845', trim: '#ff77a8', label: 'COCOA', r: 22 },
+        { x: 168, y: 426, roof: '#2587c9', trim: '#ffd13b', label: 'MAIL', r: 22 },
+      ];
+      this.giantTree = { x: cx, y: cy, r: 17 };
+      this.pines = [
+        { x: 74, y: 74, lit: true }, { x: 110, y: 66, lit: false },
+        { x: 748, y: 74, lit: true }, { x: 786, y: 92, lit: false },
+        { x: 72, y: 490, lit: true }, { x: 112, y: 504, lit: false },
+        { x: 766, y: 492, lit: true }, { x: 734, y: 508, lit: false },
+        { x: 300, y: 84, lit: true, solid: true, r: 10 },
+        { x: 540, y: 84, lit: true, solid: true, r: 10 },
+        { x: 300, y: 476, lit: true, solid: true, r: 10 },
+        { x: 540, y: 476, lit: false, solid: true, r: 10 },
+        { x: 84, y: 280, lit: true, solid: true, r: 10 },
+        { x: 756, y: 280, lit: true, solid: true, r: 10 },
+      ];
+      this.lampposts = [
+        { x: cx - 44, y: cy - 72 }, { x: cx + 44, y: cy - 72 },
+        { x: cx - 44, y: cy + 72 }, { x: cx + 44, y: cy + 72 },
+        { x: 248, y: cy - 30 }, { x: 592, y: cy - 30 },
+        { x: cx - 32, y: 120 }, { x: cx + 32, y: 440 },
+      ];
+      this.snowmen = [
+        { x: 248, y: 152 }, { x: 588, y: 152 },
+        { x: 248, y: 416 }, { x: 556, y: 432 },
+      ];
+      this.obstacles = [
+        this.giantTree,
+        ...this.cottages,
+        ...this.pines.filter((p) => p.solid),
+      ];
+    }
+
+    pushOutOfObstacles(ent, entR = 8) {
+      for (const ob of this.obstacles) {
+        const dx = ent.x - ob.x, dy = ent.y - ob.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = ob.r + entR;
+        if (dist < minDist) {
+          const nx = dist > 0.01 ? dx / dist : 0;
+          const ny = dist > 0.01 ? dy / dist : 1;
+          ent.x = clamp(ob.x + nx * minDist, WALL_PAD, ARENA_W - WALL_PAD);
+          ent.y = clamp(ob.y + ny * minDist, WALL_PAD, ARENA_H - WALL_PAD);
+        }
+      }
+    }
+
+    spawnSupplyCrate() {
+      for (let tries = 0; tries < 10; tries++) {
+        const x = 64 + Math.random() * (ARENA_W - 128);
+        const y = 64 + Math.random() * (ARENA_H - 128);
+        const blocked = this.obstacles.some((ob) => Math.hypot(x - ob.x, y - ob.y) < ob.r + 24);
+        const nearP = this.players.some((p) => Math.hypot(x - p.x, y - p.y) < 55);
+        if (!blocked && !nearP) {
+          this.crates.push({ x, y, hp: 18, maxHp: 18, hurtFlash: 0, ribbon: Math.random() < 0.5 ? '#ffd13b' : '#6be6ff' });
+          return;
+        }
+      }
+    }
+
+    damageCrate(cr, dmg, ownerIdx) {
+      cr.hp -= dmg;
+      cr.hurtFlash = 0.1;
+      this.spawnBurst(cr.x, cr.y, cr.ribbon, 4);
+      if (cr.hp <= 0) {
+        cr.dead = true;
+        Audio.sfx.kickBall();
+        this.spawnBurst(cr.x, cr.y, '#ffd13b', 12);
+        this.addScore(80);
+        const r = Math.random();
+        if (r < 0.45) {
+          this.spawnPowerup(cr.x, cr.y, this.pickPowerupType(false));
+          this.addPopup(cr.x, cr.y - 10, 'CRATE LOOT!', '#ffd13b');
+        } else {
+          for (let g = 0; g < 3; g++) {
+            this.gems.push({ x: cr.x + (g - 1) * 7, y: cr.y + (Math.random() - 0.5) * 8, val: 4, big: true, life: 18 });
+          }
+          this.addPopup(cr.x, cr.y - 10, 'BONUS XP!', '#6be6ff');
+        }
+      }
     }
 
     get gamepadActive() { return this.input.gamepadActive; }
@@ -440,7 +532,7 @@
         label: idx === 0 ? 'P1' : 'P2',
         badgeColor: idx === 0 ? '#ff4d5a' : '#4da6ff',
         x: ARENA_W / 2 + (idx === 0 ? -18 : 18),
-        y: ARENA_H / 2,
+        y: ARENA_H / 2 + 46,
         w: 12,
         h: 14,
         facing: idx === 0 ? 1 : -1,
@@ -500,7 +592,11 @@
       this.gems = [];
       this.powerups = [];
       this.chests = [];
+      this.crates = [];
+      this.decals = [];
       this.supplyTimer = 9.0;
+      this.crateTimer = 14.0;
+      this.smokeTimer = 0.35;
       this.rings = [];
       this.arcs = [];
       this.particles = [];
@@ -508,8 +604,10 @@
       this.afterimages = [];
 
       this.camX = ARENA_W / 2 - W / 2;
-      this.camY = ARENA_H / 2 - H / 2;
+      this.camY = ARENA_H / 2 + 46 - (H + HUD_H) / 2;
 
+      // Scatter destructible holiday supply crates around the village!
+      for (let i = 0; i < 7; i++) this.spawnSupplyCrate();
       // Immediate starter wave so action begins right away!
       for (let i = 0; i < 6; i++) this.spawnEnemy('ginger');
 
@@ -635,12 +733,38 @@
       this.supplyTimer -= dt;
       if (this.supplyTimer <= 0 && this.powerups.length < 5) {
         this.supplyTimer = 14.0;
-        const focus = this.players.find((p) => p.alive) || { x: ARENA_W / 2, y: ARENA_H / 2 };
+        const focus = this.players.find((p) => p.alive) || { x: ARENA_W / 2, y: ARENA_H / 2 + 46 };
         const ang = Math.random() * Math.PI * 2;
         const dist = 85 + Math.random() * 65;
-        const px = clamp(focus.x + Math.cos(ang) * dist, WALL_PAD + 16, ARENA_W - WALL_PAD - 16);
-        const py = clamp(focus.y + Math.sin(ang) * dist, WALL_PAD + 16, ARENA_H - WALL_PAD - 16);
-        this.spawnPowerup(px, py, this.pickPowerupType(true));
+        const pt = {
+          x: clamp(focus.x + Math.cos(ang) * dist, WALL_PAD + 16, ARENA_W - WALL_PAD - 16),
+          y: clamp(focus.y + Math.sin(ang) * dist, WALL_PAD + 16, ARENA_H - WALL_PAD - 16),
+        };
+        this.pushOutOfObstacles(pt, 16);
+        this.spawnPowerup(pt.x, pt.y, this.pickPowerupType(true));
+      }
+
+      // Respawn destructible holiday crates + cozy cottage chimney smoke!
+      this.crateTimer -= dt;
+      if (this.crateTimer <= 0 && this.crates.length < 7) {
+        this.crateTimer = 11.0;
+        this.spawnSupplyCrate();
+      }
+      this.smokeTimer -= dt;
+      if (this.smokeTimer <= 0) {
+        this.smokeTimer = 0.48;
+        const cot = this.cottages[Math.floor(Math.random() * this.cottages.length)];
+        if (cot) {
+          this.particles.push({
+            x: cot.x + 12 + (Math.random() - 0.5) * 3,
+            y: cot.y - 22,
+            vx: 5 + Math.random() * 6,
+            vy: -16 - Math.random() * 8,
+            life: 0.95,
+            size: 3,
+            color: 'rgba(235, 245, 255, 0.65)',
+          });
+        }
       }
 
       // Regular horde pacing
@@ -782,7 +906,8 @@
       }
       if (p.bombCd > 0) p.bombCd = Math.max(0, p.bombCd - dt);
 
-      const speedMult = 1 + (this.upgrades.speed || 0) * 0.14;
+      const onIce = Math.hypot((p.x - this.icePond.x) / this.icePond.rx, (p.y - this.icePond.y) / this.icePond.ry) <= 1;
+      const speedMult = (1 + (this.upgrades.speed || 0) * 0.14) * (onIce ? 1.18 : 1);
       const moveSpeed = p.hero.speed * speedMult;
 
       if (inp.mx !== 0) p.facing = inp.mx > 0 ? 1 : -1;
@@ -813,11 +938,32 @@
       } else {
         p.x += inp.mx * moveSpeed * dt;
         p.y += inp.my * moveSpeed * dt;
+        if ((inp.mx !== 0 || inp.my !== 0) && this.tick % 9 === 0) {
+          this.particles.push({
+            x: p.x + (Math.random() - 0.5) * 5,
+            y: p.y + 6,
+            vx: -inp.mx * 10,
+            vy: -inp.my * 10,
+            life: 0.28,
+            size: 2,
+            color: onIce ? '#9ff2ff' : 'rgba(225, 240, 255, 0.55)',
+          });
+        }
       }
 
-      // Clamp inside arena walls & keep 2P players gently inside shared viewport
+      // Clamp inside arena walls, slide smoothly around village landmarks & keep 2P inside viewport
       p.x = clamp(p.x, WALL_PAD, ARENA_W - WALL_PAD);
       p.y = clamp(p.y, WALL_PAD, ARENA_H - WALL_PAD);
+      this.pushOutOfObstacles(p, 7);
+
+      // Dash-smash straight through destructible holiday crates!
+      if (p.dashTimer > 0) {
+        for (const cr of this.crates) {
+          if (!cr.dead && Math.hypot(p.x - cr.x, p.y - cr.y) < 18) {
+            this.damageCrate(cr, 99, p.index);
+          }
+        }
+      }
       if (this.players.length > 1) {
         const other = this.players[1 - p.index];
         if (other && other.alive) {
@@ -1050,8 +1196,18 @@
             else { remove = true; break; }
           }
         }
-        if (remove) this.bullets.splice(i, 1);
+        if (remove) { this.bullets.splice(i, 1); continue; }
+        for (const cr of this.crates) {
+          if (cr.dead) continue;
+          if (Math.hypot(cr.x - b.x, cr.y - b.y) <= 12) {
+            this.damageCrate(cr, b.dmg, b.owner);
+            if (b.pierce > 0) b.pierce--;
+            else { this.bullets.splice(i, 1); break; }
+          }
+        }
       }
+      this.crates = this.crates.filter((cr) => !cr.dead);
+      for (const cr of this.crates) if (cr.hurtFlash > 0) cr.hurtFlash = Math.max(0, cr.hurtFlash - dt);
     }
 
     updateBombs(dt) {
@@ -1060,6 +1216,7 @@
         bm.t += dt;
         if (bm.t >= bm.dur) {
           this.rings.push({ x: bm.tx, y: bm.ty, r: 8, maxR: bm.radius, color: '#ff4d5a', life: 0.28, maxLife: 0.28 });
+          this.decals.push({ x: bm.tx, y: bm.ty, r: bm.radius * 0.55, color: 'rgba(255, 110, 60, 0.26)', life: 2.2, maxLife: 2.2 });
           this.spawnBurst(bm.tx, bm.ty, '#ffd13b', 18);
           this.spawnBurst(bm.tx, bm.ty, '#ff4d5a', 12);
           this.triggerShake(0.16, 3);
@@ -1162,6 +1319,7 @@
       e.burnTimer = 0;
       const rad = 46;
       this.rings.push({ x: e.x, y: e.y, r: 6, maxR: rad, color: '#f7f8fc', life: 0.25, maxLife: 0.25 });
+      this.decals.push({ x: e.x, y: e.y, r: 22, color: 'rgba(159, 242, 255, 0.3)', life: 2.4, maxLife: 2.4 });
       this.spawnBurst(e.x, e.y, '#9ff2ff', 10);
       this.spawnBurst(e.x, e.y, '#ff9f43', 8);
       this.addPopup(e.x, e.y - 14, 'STEAM SHATTER!', '#f7f8fc');
@@ -1294,6 +1452,7 @@
 
         e.x = clamp(e.x, WALL_PAD, ARENA_W - WALL_PAD);
         e.y = clamp(e.y, WALL_PAD, ARENA_H - WALL_PAD);
+        this.pushOutOfObstacles(e, Math.min(12, e.w * 0.42));
 
         // Contact damage against players (Dash invulnerability passes right through!)
         for (const p of this.players) {
@@ -1349,6 +1508,17 @@
           this.enemyBullets.splice(i, 1);
           continue;
         }
+        // Village cottages & giant Christmas tree block enemy bullets for real tactical cover!
+        let hitCover = false;
+        for (const ob of this.obstacles) {
+          if (Math.hypot(eb.x - ob.x, eb.y - ob.y) < ob.r + eb.r * 0.5) {
+            this.spawnBurst(eb.x, eb.y, eb.color, 4);
+            this.enemyBullets.splice(i, 1);
+            hitCover = true;
+            break;
+          }
+        }
+        if (hitCover) continue;
         for (const p of this.players) {
           if (!p.alive || p.invuln > 0) continue;
           if (Math.hypot(p.x - eb.x, p.y - eb.y) < eb.r + 5) {
@@ -1567,6 +1737,10 @@
         this.afterimages[i].life -= dt;
         if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
       }
+      for (let i = this.decals.length - 1; i >= 0; i--) {
+        this.decals[i].life -= dt;
+        if (this.decals[i].life <= 0) this.decals.splice(i, 1);
+      }
     }
 
     // ===== RENDERING =====
@@ -1652,15 +1826,16 @@
       const sy = this.shakeTimer > 0 ? Math.round((Math.random() - 0.5) * 2 * this.shakeMag) : 0;
       ctx.translate(Math.round(-this.camX + sx), Math.round(-this.camY + HUD_H + sy));
 
-      // Knitted snowy North Pole Village floor
-      ctx.fillStyle = '#1c2d4d';
-      ctx.fillRect(0, 0, ARENA_W, ARENA_H);
-      ctx.fillStyle = '#22365c';
-      for (let gx = 0; gx < ARENA_W; gx += 40) ctx.fillRect(gx, 0, 1, ARENA_H);
-      for (let gy = 0; gy < ARENA_H; gy += 40) ctx.fillRect(0, gy, ARENA_W, 1);
-      for (const patch of this.decorPatches) {
-        ctx.fillStyle = 'rgba(225, 240, 255, 0.14)';
-        ctx.fillRect(patch.x, patch.y, patch.w, patch.h);
+      // Knitted snowy North Pole Village floor!
+      this.renderVillageFloor(ctx);
+
+      // Fading frost/scorch decals from elemental blasts!
+      for (const dc of this.decals) {
+        ctx.save();
+        ctx.globalAlpha = clamp(dc.life / dc.maxLife, 0, 1);
+        ctx.fillStyle = dc.color;
+        ctx.beginPath(); ctx.arc(dc.x, dc.y, dc.r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
 
       // Candy-cane arena fence border!
@@ -1681,6 +1856,24 @@
         ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.globalAlpha = 1;
+
+      // Destructible Holiday Supply Crates (shoot or dash-smash for loot!)
+      for (const cr of this.crates) {
+        const cx = Math.round(cr.x - 8), cy = Math.round(cr.y - 8);
+        ctx.fillStyle = 'rgba(8, 12, 24, 0.42)';
+        ctx.fillRect(cx + 1, cy + 14, 14, 3);
+        ctx.fillStyle = cr.hurtFlash > 0 ? '#ffffff' : '#9c1419';
+        ctx.fillRect(cx, cy, 16, 15);
+        ctx.fillStyle = cr.hurtFlash > 0 ? '#ffffff' : '#d92128';
+        ctx.fillRect(cx + 1, cy + 1, 14, 11);
+        ctx.fillStyle = cr.ribbon;
+        ctx.fillRect(cx + 6, cy, 4, 15);
+        ctx.fillRect(cx, cy + 5, 16, 3);
+        ctx.fillRect(cx + 4, cy - 2, 3, 2); ctx.fillRect(cx + 9, cy - 2, 3, 2);
+      }
+
+      // Village Landmarks (Cottages, Pine Trees, Snowmen, Lampposts & Central Giant Tree!)
+      this.renderVillageProps(ctx);
 
       // XP Star Gems & Heart Pickups
       for (const g of this.gems) {
@@ -1807,6 +2000,9 @@
         ctx.fillRect(Math.round(sf.x), Math.round(sf.y), sf.big ? 2 : 1, sf.big ? 2 : 1);
       }
 
+      // Off-screen pointers for Power-Up Drops, Golden Chests & Mega Bosses!
+      this.renderEdgePointers(ctx);
+
       // Active Boss HP Bar!
       const boss = this.enemies.find((e) => e.boss);
       if (boss) {
@@ -1829,6 +2025,209 @@
       }
 
       this.renderHUD(ctx);
+    }
+
+    renderVillageFloor(ctx) {
+      const cx = ARENA_W / 2, cy = ARENA_H / 2;
+      // Rich twilight snowfield
+      ctx.fillStyle = '#1d3258';
+      ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+      // Soft knitted snowdrifts & sparkling snow tiles
+      for (const patch of this.decorPatches) {
+        ctx.fillStyle = 'rgba(218, 238, 255, 0.13)';
+        ctx.fillRect(patch.x, patch.y, patch.w, patch.h);
+        ctx.fillStyle = 'rgba(247, 248, 252, 0.16)';
+        ctx.fillRect(patch.x + 2, patch.y, patch.w - 4, 2);
+      }
+
+      // Cobblestone North Pole Avenues (N/S/E/W) + Central Holiday Plaza!
+      ctx.fillStyle = '#2d3b59';
+      ctx.fillRect(cx - 22, 12, 44, ARENA_H - 24);
+      ctx.fillRect(12, cy - 20, ARENA_W - 24, 40);
+      ctx.fillStyle = '#3b4c70';
+      for (let y = 18; y < ARENA_H - 18; y += 14) {
+        ctx.fillRect(cx - 18 + (y % 28 === 0 ? 0 : 6), y, 14, 9);
+        ctx.fillRect(cx + 2 + (y % 28 === 0 ? 4 : 0), y, 14, 9);
+      }
+      for (let x = 18; x < ARENA_W - 18; x += 14) {
+        ctx.fillRect(x, cy - 16 + (x % 28 === 0 ? 0 : 4), 10, 11);
+        ctx.fillRect(x, cy + 2 + (x % 28 === 0 ? 3 : 0), 10, 11);
+      }
+
+      // Central Holiday Plaza circle
+      ctx.fillStyle = '#314266';
+      ctx.beginPath(); ctx.arc(cx, cy, 78, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 209, 59, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 76, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 215, 110, 0.1)';
+      ctx.beginPath(); ctx.arc(cx, cy, 56, 0, Math.PI * 2); ctx.fill();
+
+      // Glistening Frozen Ice Skating Pond (SE quadrant — +18% skate boost!)
+      const pnd = this.icePond;
+      ctx.save();
+      ctx.fillStyle = '#dbeeff';
+      ctx.beginPath(); ctx.ellipse(pnd.x, pnd.y, pnd.rx + 5, pnd.ry + 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#3ca9db';
+      ctx.beginPath(); ctx.ellipse(pnd.x, pnd.y, pnd.rx, pnd.ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6be6ff';
+      ctx.beginPath(); ctx.ellipse(pnd.x - 6, pnd.y - 4, pnd.rx * 0.78, pnd.ry * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(247, 248, 252, 0.45)';
+      ctx.fillRect(pnd.x - 36, pnd.y - 16, 26, 2);
+      ctx.fillRect(pnd.x + 8, pnd.y + 8, 28, 2);
+      ctx.fillRect(pnd.x - 14, pnd.y + 18, 18, 2);
+      Font.draw(ctx, 'ICE RINK +SPD', pnd.x, pnd.y + pnd.ry + 6, '#9ff2ff', 1, 'center', '#0d1930');
+      ctx.restore();
+
+      // Warm golden glow pools cast by lampposts
+      for (const lp of this.lampposts) {
+        ctx.fillStyle = 'rgba(255, 215, 100, 0.11)';
+        ctx.beginPath(); ctx.arc(lp.x, lp.y + 4, 24, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    renderVillageProps(ctx) {
+      // Snowy Pine Trees (perimeter + inner cover)
+      const lightCols = ['#ff4d5a', '#ffd13b', '#6be6ff', '#3dff72'];
+      for (const tr of this.pines) {
+        const x = tr.x, y = tr.y;
+        ctx.fillStyle = 'rgba(8, 12, 24, 0.42)';
+        ctx.fillRect(x - 10, y + 6, 20, 5);
+        ctx.fillStyle = '#5e3415'; ctx.fillRect(x - 3, y + 2, 6, 8);
+        ctx.fillStyle = '#126328';
+        ctx.fillRect(x - 12, y - 4, 24, 8);
+        ctx.fillRect(x - 9, y - 12, 18, 8);
+        ctx.fillRect(x - 5, y - 19, 10, 7);
+        ctx.fillStyle = '#1fa845';
+        ctx.fillRect(x - 10, y - 5, 20, 5);
+        ctx.fillRect(x - 7, y - 13, 14, 5);
+        ctx.fillRect(x - 3, y - 20, 6, 5);
+        ctx.fillStyle = '#f7f8fc';
+        ctx.fillRect(x - 9, y - 6, 18, 2);
+        ctx.fillRect(x - 6, y - 14, 12, 2);
+        ctx.fillRect(x - 2, y - 21, 4, 2);
+        if (tr.lit) {
+          const shift = Math.floor(this.tick / 16);
+          ctx.fillStyle = lightCols[(shift + x) % 4]; ctx.fillRect(x - 6, y - 2, 2, 2);
+          ctx.fillStyle = lightCols[(shift + x + 1) % 4]; ctx.fillRect(x + 4, y - 3, 2, 2);
+          ctx.fillStyle = lightCols[(shift + x + 2) % 4]; ctx.fillRect(x - 2, y - 10, 2, 2);
+          ctx.fillStyle = '#ffd13b'; ctx.fillRect(x - 1, y - 23, 2, 2);
+        }
+      }
+
+      // Cozy North Pole Cottages (solid cover + glowing windows + brick chimneys!)
+      for (const c of this.cottages) {
+        const x = c.x, y = c.y;
+        ctx.fillStyle = 'rgba(8, 12, 24, 0.48)';
+        ctx.fillRect(x - 24, y + 12, 48, 8);
+        // Cabin walls
+        ctx.fillStyle = '#6b3e22'; ctx.fillRect(x - 20, y - 6, 40, 22);
+        ctx.fillStyle = '#8a5430'; ctx.fillRect(x - 19, y - 5, 38, 20);
+        // Brick chimney
+        ctx.fillStyle = '#b52b24'; ctx.fillRect(x + 9, y - 24, 7, 13);
+        ctx.fillStyle = '#f7f8fc'; ctx.fillRect(x + 8, y - 25, 9, 2);
+        // Snowy gabled roof
+        ctx.fillStyle = c.roof;
+        ctx.fillRect(x - 23, y - 11, 46, 7);
+        ctx.fillRect(x - 18, y - 17, 36, 7);
+        ctx.fillRect(x - 11, y - 22, 22, 6);
+        ctx.fillStyle = '#f7f8fc';
+        ctx.fillRect(x - 24, y - 12, 48, 3);
+        ctx.fillRect(x - 18, y - 18, 36, 3);
+        ctx.fillRect(x - 11, y - 23, 22, 3);
+        // Glowing warm windows & door
+        ctx.fillStyle = '#382112'; ctx.fillRect(x - 4, y + 3, 8, 13);
+        ctx.fillStyle = c.trim; ctx.fillRect(x + 2, y + 9, 1, 2);
+        const glow = Math.floor(this.tick / 20 + x) % 2 === 0 ? '#ffd13b' : '#ffe680';
+        ctx.fillStyle = glow;
+        ctx.fillRect(x - 15, y - 1, 8, 8);
+        ctx.fillRect(x + 7, y - 1, 8, 8);
+        ctx.fillStyle = '#5e3415';
+        ctx.fillRect(x - 11, y - 1, 1, 8); ctx.fillRect(x - 15, y + 3, 8, 1);
+        ctx.fillRect(x + 11, y - 1, 1, 8); ctx.fillRect(x + 7, y + 3, 8, 1);
+        Font.draw(ctx, c.label, x, y - 10, '#f7f8fc', 1, 'center', '#141926');
+      }
+
+      // Jolly Village Snowmen!
+      for (const sm of this.snowmen) {
+        const x = sm.x, y = sm.y;
+        ctx.fillStyle = 'rgba(8, 12, 24, 0.35)'; ctx.fillRect(x - 6, y + 5, 12, 3);
+        ctx.fillStyle = '#f7f8fc';
+        ctx.fillRect(x - 5, y - 1, 10, 7);
+        ctx.fillRect(x - 4, y - 8, 8, 7);
+        ctx.fillStyle = '#d92128'; ctx.fillRect(x - 4, y - 2, 8, 2);
+        ctx.fillStyle = '#141926'; ctx.fillRect(x - 2, y - 6, 1, 1); ctx.fillRect(x + 1, y - 6, 1, 1);
+        ctx.fillRect(x - 4, y - 10, 8, 2); ctx.fillRect(x - 3, y - 13, 6, 3);
+        ctx.fillStyle = '#f47b20'; ctx.fillRect(x, y - 5, 3, 1);
+      }
+
+      // Candy-Cane Lampposts!
+      for (const lp of this.lampposts) {
+        const x = lp.x, y = lp.y;
+        ctx.fillStyle = '#505c73'; ctx.fillRect(x - 3, y + 2, 6, 3);
+        ctx.fillStyle = '#d92128'; ctx.fillRect(x - 1, y - 12, 2, 14);
+        ctx.fillStyle = '#f7f8fc'; ctx.fillRect(x - 1, y - 10, 2, 3); ctx.fillRect(x - 1, y - 4, 2, 3);
+        ctx.fillStyle = '#ffd13b'; ctx.fillRect(x - 3, y - 16, 6, 4);
+        ctx.fillStyle = '#f7f8fc'; ctx.fillRect(x - 1, y - 15, 2, 2);
+      }
+
+      // Central Landmark: GIANT LIT CHRISTMAS TREE!
+      const gt = this.giantTree;
+      const gx = gt.x, gy = gt.y;
+      ctx.fillStyle = 'rgba(8, 12, 24, 0.5)';
+      ctx.beginPath(); ctx.ellipse(gx, gy + 12, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5e3415'; ctx.fillRect(gx - 5, gy + 2, 10, 14);
+      // 4 Lush pine tiers
+      [[-22, -4, 44, 11], [-18, -14, 36, 11], [-13, -24, 26, 11], [-7, -33, 14, 10]].forEach(([ox, oy, w, h]) => {
+        ctx.fillStyle = '#126328'; ctx.fillRect(gx + ox, gy + oy, w, h);
+        ctx.fillStyle = '#1fa845'; ctx.fillRect(gx + ox + 2, gy + oy, w - 4, h - 3);
+        ctx.fillStyle = '#f7f8fc'; ctx.fillRect(gx + ox + 1, gy + oy, w - 2, 2);
+      });
+      // Twinkling colorful Christmas lights!
+      const tw = Math.floor(this.tick / 12);
+      [[-14, 1], [-4, 2], [7, 0], [14, 2], [-10, -8], [2, -7], [10, -9], [-6, -18], [5, -17], [0, -26]].forEach(([ox, oy], idx) => {
+        ctx.fillStyle = lightCols[(tw + idx) % 4];
+        ctx.fillRect(gx + ox, gy + oy, 3, 3);
+      });
+      // Pulsing Golden Tree-Topper Star!
+      const starPulse = Math.floor(this.tick / 10) % 2 === 0;
+      ctx.fillStyle = 'rgba(255, 209, 59, 0.35)';
+      ctx.beginPath(); ctx.arc(gx, gy - 37, starPulse ? 8 : 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd13b';
+      ctx.fillRect(gx - 3, gy - 39, 6, 4); ctx.fillRect(gx - 1, gy - 41, 2, 8);
+      ctx.fillStyle = '#f7f8fc'; ctx.fillRect(gx - 1, gy - 38, 2, 2);
+      // Tiny wrapped gifts resting under the tree!
+      ctx.fillStyle = '#d92128'; ctx.fillRect(gx - 15, gy + 9, 6, 5);
+      ctx.fillStyle = '#ffd13b'; ctx.fillRect(gx - 13, gy + 9, 2, 5);
+      ctx.fillStyle = '#2587c9'; ctx.fillRect(gx + 9, gy + 10, 6, 5);
+      ctx.fillStyle = '#ff77a8'; ctx.fillRect(gx + 11, gy + 10, 2, 5);
+    }
+
+    renderEdgePointers(ctx) {
+      const targets = [];
+      for (const ch of this.chests) targets.push({ x: ch.x, y: ch.y, label: 'CHEST', color: '#ffd13b' });
+      for (const pk of this.powerups) {
+        const def = POWERUP_DEFS[pk.type];
+        if (def) targets.push({ x: pk.x, y: pk.y, label: def.short, color: def.color });
+      }
+      for (const e of this.enemies) {
+        if (e.boss) targets.push({ x: e.x, y: e.y, label: 'BOSS', color: '#ff4d5a' });
+      }
+
+      for (const t of targets) {
+        const sx = t.x - this.camX;
+        const sy = t.y - this.camY + HUD_H;
+        if (sx >= 12 && sx <= W - 12 && sy >= HUD_H + 10 && sy <= H - 12) continue;
+        const ex = clamp(sx, 26, W - 26);
+        const ey = clamp(sy, HUD_H + 16, H - 16);
+        const pulse = Math.floor(this.tick / 10) % 2 === 0;
+        ctx.fillStyle = 'rgba(9, 14, 26, 0.85)';
+        ctx.fillRect(Math.round(ex - 22), Math.round(ey - 6), 44, 12);
+        ctx.strokeStyle = pulse ? t.color : '#f7f8fc';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(Math.round(ex - 21.5), Math.round(ey - 5.5), 43, 11);
+        Font.draw(ctx, t.label, ex, ey - 3, t.color, 1, 'center');
+      }
     }
 
     renderEnemy(ctx, e) {

@@ -65,6 +65,16 @@
     { id: 'heal',  name: 'COCOA HEAL',   icon: 'heart',     color: '#ff5c6c', maxLv: 99, desc: 'HEAL +2 HEARTS + SHIELD!' },
   ];
 
+  const POWERUP_DEFS = {
+    shotgun: { kind: 'weapon', label: 'ICE SHOTGUN',  short: 'SHOTGUN', icon: 'iconIce',  color: '#6be6ff', dur: 11.0 },
+    flame:   { kind: 'weapon', label: 'FLAME JET',    short: 'FLAME',   icon: 'iconFire', color: '#ff7b3b', dur: 11.0 },
+    zapper:  { kind: 'weapon', label: 'MEGA ZAPPER',  short: 'ZAPPER',  icon: 'iconZap',  color: '#ffd13b', dur: 11.0 },
+    minigun: { kind: 'weapon', label: 'RAINBOW MINI', short: 'MINIGUN', icon: 'star',     color: '#3dff72', dur: 10.5 },
+    medkit:  { kind: 'health', label: 'COCOA +2 HP',  short: 'HEAL',    icon: 'cocoa',    color: '#ff5c6c', dur: 0 },
+    heart:   { kind: 'health', label: '+1 HEART',     short: 'HEART',   icon: 'heart',    color: '#ff4d5a', dur: 0 },
+  };
+  const WEAPON_POWERUP_KEYS = ['shotgun', 'flame', 'zapper', 'minigun'];
+
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const padScore = (n) => String(Math.max(0, Math.floor(n))).padStart(6, '0');
   const fmtTime = (sec) => {
@@ -151,7 +161,9 @@
       this.enemyBullets = [];
       this.bombs = [];
       this.gems = [];
+      this.powerups = [];
       this.chests = [];
+      this.supplyTimer = 9.0;
       this.rings = [];
       this.arcs = [];
       this.particles = [];
@@ -444,6 +456,8 @@
         dashDy: 0,
         fireCd: 0,
         elemShotIdx: 0,
+        weaponMode: null,
+        weaponTimer: 0,
         bombCd: 1.2,
         orbitAngle: idx * Math.PI,
         lockTarget: null,
@@ -484,7 +498,9 @@
       this.enemyBullets = [];
       this.bombs = [];
       this.gems = [];
+      this.powerups = [];
       this.chests = [];
+      this.supplyTimer = 9.0;
       this.rings = [];
       this.arcs = [];
       this.particles = [];
@@ -613,6 +629,18 @@
           const scale = 1.25 + Math.floor(this.bossesDefeated / BOSS_SCHEDULE.length) * 0.45;
           this.spawnBoss(bSpec, scale);
         }
+      }
+
+      // Periodic North Pole Supply Drops (weapon swaps & health kits right nearby!)
+      this.supplyTimer -= dt;
+      if (this.supplyTimer <= 0 && this.powerups.length < 5) {
+        this.supplyTimer = 14.0;
+        const focus = this.players.find((p) => p.alive) || { x: ARENA_W / 2, y: ARENA_H / 2 };
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 85 + Math.random() * 65;
+        const px = clamp(focus.x + Math.cos(ang) * dist, WALL_PAD + 16, ARENA_W - WALL_PAD - 16);
+        const py = clamp(focus.y + Math.sin(ang) * dist, WALL_PAD + 16, ARENA_H - WALL_PAD - 16);
+        this.spawnPowerup(px, py, this.pickPowerupType(true));
       }
 
       // Regular horde pacing
@@ -748,6 +776,10 @@
       if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
       if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
       if (p.fireCd > 0) p.fireCd = Math.max(0, p.fireCd - dt);
+      if (p.weaponTimer > 0) {
+        p.weaponTimer = Math.max(0, p.weaponTimer - dt);
+        if (p.weaponTimer <= 0) p.weaponMode = null;
+      }
       if (p.bombCd > 0) p.bombCd = Math.max(0, p.bombCd - dt);
 
       const speedMult = 1 + (this.upgrades.speed || 0) * 0.14;
@@ -841,6 +873,77 @@
     }
 
     fireMachineGun(p) {
+      const rateMult = Math.pow(0.83, this.upgrades.rate || 0);
+
+      // Active Battlefield Weapon-Swap Power-Ups!
+      if (p.weaponMode === 'shotgun') {
+        p.fireCd = Math.max(0.14, 0.27 * rateMult);
+        [-0.34, -0.17, 0, 0.17, 0.34].forEach((off) => {
+          const ang = p.aimAngle + off;
+          this.bullets.push({
+            elem: 'ice', lv: Math.max(3, this.upgrades.ice || 1), owner: p.index,
+            x: p.x + Math.cos(ang) * 8, y: p.y + Math.sin(ang) * 8,
+            vx: Math.cos(ang) * 275, vy: Math.sin(ang) * 275,
+            dmg: 11 + (this.upgrades.ice || 0) * 2, pierce: 1, hitSet: new Set(), life: 0.65,
+          });
+        });
+        Audio.sfx.frost();
+        return;
+      }
+
+      if (p.weaponMode === 'flame') {
+        p.fireCd = Math.max(0.045, 0.068 * rateMult);
+        for (let i = 0; i < 2; i++) {
+          const ang = p.aimAngle + (Math.random() - 0.5) * 0.34;
+          const spd = 205 + Math.random() * 45;
+          this.bullets.push({
+            elem: 'fire', lv: Math.max(3, this.upgrades.fire || 1), owner: p.index,
+            x: p.x + Math.cos(ang) * 8, y: p.y + Math.sin(ang) * 8,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            dmg: 8.5 + (this.upgrades.fire || 0) * 1.8, pierce: 2, hitSet: new Set(), life: 0.44,
+          });
+        }
+        if (this.tick % 3 === 0) Audio.sfx.icing();
+        return;
+      }
+
+      if (p.weaponMode === 'zapper') {
+        p.fireCd = Math.max(0.075, 0.125 * rateMult);
+        const ang = p.aimAngle + (Math.random() - 0.5) * 0.06;
+        this.bullets.push({
+          elem: 'zap', lv: Math.max(4, this.upgrades.zap || 1), owner: p.index,
+          x: p.x + Math.cos(ang) * 8, y: p.y + Math.sin(ang) * 8,
+          vx: Math.cos(ang) * 370, vy: Math.sin(ang) * 370,
+          dmg: 13 + (this.upgrades.zap || 0) * 2.5, pierce: 2, hitSet: new Set(), life: 0.85,
+        });
+        if (this.tick % 2 === 0) Audio.sfx.select();
+        return;
+      }
+
+      if (p.weaponMode === 'minigun') {
+        p.fireCd = Math.max(0.045, 0.062 * rateMult);
+        const cycle = ['ice', 'fire', 'zap'];
+        const elem = cycle[p.elemShotIdx % 3];
+        p.elemShotIdx++;
+        const perp = p.aimAngle + Math.PI / 2;
+        const side = (p.elemShotIdx % 2 === 0 ? 3.5 : -3.5);
+        const ang = p.aimAngle + (Math.random() - 0.5) * 0.1;
+        const spd = elem === 'zap' ? 335 : elem === 'ice' ? 290 : 265;
+        this.bullets.push({
+          elem, lv: Math.max(3, this.upgrades[elem] || 1), owner: p.index,
+          x: p.x + Math.cos(ang) * 8 + Math.cos(perp) * side,
+          y: p.y + Math.sin(ang) * 8 + Math.sin(perp) * side,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          dmg: 11, pierce: elem === 'ice' ? 1 : 0, hitSet: new Set(), life: 0.88,
+        });
+        if (this.tick % 2 === 0) {
+          if (elem === 'ice') Audio.sfx.frost();
+          else if (elem === 'fire') Audio.sfx.icing();
+          else Audio.sfx.select();
+        }
+        return;
+      }
+
       const unlockedElems = [];
       if ((this.upgrades.ice || 0) > 0) unlockedElems.push('ice');
       if ((this.upgrades.fire || 0) > 0) unlockedElems.push('fire');
@@ -851,7 +954,6 @@
       const elem = unlockedElems[p.elemShotIdx % unlockedElems.length];
       p.elemShotIdx++;
       const lv = Math.max(1, this.upgrades[elem] || 1);
-      const rateMult = Math.pow(0.83, this.upgrades.rate || 0);
       const multiElemBonus = unlockedElems.length >= 3 ? 0.72 : unlockedElems.length === 2 ? 0.84 : 1;
       const baseCd = Math.max(0.055, (0.155 - (lv - 1) * 0.011) * rateMult * multiElemBonus);
       p.fireCd = baseCd;
@@ -1120,8 +1222,8 @@
       } else {
         if (this.kills % 2 === 0) Audio.sfx.enemyPop(1);
         this.gems.push({ x: e.x, y: e.y, val: e.xp, big: e.xp >= 4, life: 18 });
-        if (Math.random() < 0.045) {
-          this.gems.push({ x: e.x + 6, y: e.y, val: 0, heal: true, life: 16 });
+        if (this.powerups.length < 6 && Math.random() < 0.085) {
+          this.spawnPowerup(e.x + 6, e.y, this.pickPowerupType(false));
         }
       }
     }
@@ -1275,7 +1377,67 @@
       }
     }
 
+    pickPowerupType(isSupplyDrop) {
+      const lowHp = this.players.some((p) => !p.alive || p.hearts <= 3);
+      const anyHurt = this.players.some((p) => !p.alive || p.hearts < p.maxHearts);
+      const r = Math.random();
+      if (lowHp && r < 0.36) return 'medkit';
+      if (anyHurt && r < (isSupplyDrop ? 0.22 : 0.32)) return isSupplyDrop ? 'medkit' : 'heart';
+      if (!isSupplyDrop && r < 0.16) return 'heart';
+      return WEAPON_POWERUP_KEYS[Math.floor(Math.random() * WEAPON_POWERUP_KEYS.length)];
+    }
+
+    spawnPowerup(x, y, type) {
+      const def = POWERUP_DEFS[type];
+      if (!def) return;
+      this.powerups.push({ type, x, y, life: 16.0 });
+      this.rings.push({ x, y, r: 4, maxR: 20, color: def.color, life: 0.3, maxLife: 0.3 });
+    }
+
+    applyPowerup(p, type) {
+      const def = POWERUP_DEFS[type];
+      if (!def) return;
+      Audio.sfx.pickup();
+      this.spawnBurst(p.x, p.y, def.color, 14);
+      this.input.rumble(p.index, 65, 0.4, 0.35);
+
+      if (def.kind === 'weapon') {
+        p.weaponMode = type;
+        p.weaponTimer = def.dur;
+        p.fireCd = 0;
+        this.addScore(150);
+        this.addPopup(p.x, p.y - 14, `${def.label}!`, def.color);
+      } else {
+        const healAmt = type === 'medkit' ? 2 : 1;
+        const fallen = this.players.find((o) => !o.alive);
+        if (type === 'medkit' && fallen) {
+          fallen.alive = true; fallen.hearts = 2; fallen.invuln = 2.2;
+          fallen.x = p.x; fallen.y = p.y;
+          this.addPopup(p.x, p.y - 14, `${fallen.label} REVIVED!`, '#3dff72');
+        }
+        if (p.hearts < p.maxHearts) {
+          p.hearts = Math.min(p.maxHearts, p.hearts + healAmt);
+          p.invuln = Math.max(p.invuln, 1.0);
+          this.addPopup(p.x, p.y - 14, def.label, def.color);
+        } else {
+          this.addScore(250);
+          this.addPopup(p.x, p.y - 14, 'MAX HP +250!', '#ffd13b');
+        }
+      }
+    }
+
     updateGemsAndChests(dt) {
+      for (let i = this.powerups.length - 1; i >= 0; i--) {
+        const pk = this.powerups[i];
+        pk.life -= dt;
+        if (pk.life <= 0) { this.powerups.splice(i, 1); continue; }
+        const p = this.nearestLivingPlayer(pk.x, pk.y);
+        if (p && Math.hypot(p.x - pk.x, p.y - pk.y) < 17) {
+          this.applyPowerup(p, pk.type);
+          this.powerups.splice(i, 1);
+        }
+      }
+
       for (let i = this.gems.length - 1; i >= 0; i--) {
         const g = this.gems[i];
         g.life -= dt;
@@ -1534,6 +1696,22 @@
         }
       }
 
+      // Weapon-Swap & Health Power-Up Drops!
+      for (const pk of this.powerups) {
+        if (pk.life < 3.0 && Math.floor(this.tick / 5) % 2 === 0) continue;
+        const def = POWERUP_DEFS[pk.type];
+        const bob = Math.sin(this.tick * 0.14 + pk.x) * 2;
+        ctx.fillStyle = def.color;
+        ctx.globalAlpha = 0.24 + 0.1 * Math.sin(this.tick * 0.16);
+        ctx.beginPath(); ctx.arc(pk.x, pk.y + bob, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = def.color; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(pk.x, pk.y + bob, 9.5, 0, Math.PI * 2); ctx.stroke();
+        const ic = this.baked[def.icon];
+        CoreSprites.drawSprite(ctx, ic, Math.round(pk.x - ic.w / 2), Math.round(pk.y - ic.h / 2 + bob), true, 1);
+        Font.draw(ctx, def.short, pk.x, pk.y + 10 + bob, def.color, 1, 'center', '#090e1a');
+      }
+
       // Golden Gift Chests
       for (const ch of this.chests) {
         const bob = Math.sin(this.tick * 0.15) * 2;
@@ -1639,6 +1817,17 @@
         ctx.fillStyle = boss.bossSpec.barColor; ctx.fillRect(bx, by + 9, Math.max(2, Math.round(bw * clamp(boss.hp / boss.maxHp, 0, 1))), 4);
       }
 
+      const p1 = this.players[0];
+      if (p1 && p1.weaponMode) {
+        const wDef = POWERUP_DEFS[p1.weaponMode];
+        const bw = 112, bx = W / 2 - bw / 2, by = H - 18;
+        ctx.fillStyle = 'rgba(9, 14, 26, 0.85)'; ctx.fillRect(bx - 3, by - 2, bw + 6, 16);
+        ctx.strokeStyle = wDef.color; ctx.lineWidth = 1; ctx.strokeRect(bx - 2.5, by - 1.5, bw + 5, 15);
+        Font.draw(ctx, wDef.label, W / 2, by, wDef.color, 1, 'center');
+        ctx.fillStyle = '#1b2640'; ctx.fillRect(bx, by + 9, bw, 3);
+        ctx.fillStyle = wDef.color; ctx.fillRect(bx, by + 9, Math.round(bw * clamp(p1.weaponTimer / wDef.dur, 0, 1)), 3);
+      }
+
       this.renderHUD(ctx);
     }
 
@@ -1718,6 +1907,12 @@
         const readyFrac = clamp(1 - p.dashCd / 0.95, 0, 1);
         ctx.fillStyle = '#182442'; ctx.fillRect(Math.round(p.x - 6), Math.round(p.y + 10), 12, 2);
         ctx.fillStyle = '#6be6ff'; ctx.fillRect(Math.round(p.x - 6), Math.round(p.y + 10), Math.round(12 * readyFrac), 2);
+      }
+
+      if (p.weaponMode && (p.weaponTimer > 2.2 || Math.floor(this.tick / 4) % 2 === 0)) {
+        const wDef = POWERUP_DEFS[p.weaponMode];
+        ctx.strokeStyle = wDef.color; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2); ctx.stroke();
       }
 
       const frame = Math.floor(p.animTime * 8) % 2;

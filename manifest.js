@@ -40,6 +40,15 @@
       path: 'games/day04-santa-survivors/index.html',
       players: '1-2P',
     },
+    5: {
+      id: 'sleigh-surfers',
+      title: 'SLEIGH SURFERS',
+      genre: '3-LANE SNOW SLEIGH RUNNER',
+      accent: '#ff77a8',
+      icon: 'SLEIGH',
+      path: 'games/day05-sleigh-surfers/index.html',
+      players: '1-2P',
+    },
   };
 
   const DAYS = [];

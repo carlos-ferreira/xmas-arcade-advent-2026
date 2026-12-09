@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DAY 05: SLEIGH SURFERS — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230a1228'/%3E%3Crect x='2' y='9' width='12' height='4' fill='%23d92128'/%3E%3Crect x='3' y='12' width='10' height='2' fill='%23ffd13b'/%3E%3Ccircle cx='8' cy='6' r='3' fill='%23f7f8fc'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'sleigh-surfers',
+      title: 'SLEIGH SURFERS',
+      subtitle: 'DAY 05 &bull; 3-LANE SNOW SLEIGH RUNNER &bull; 1P / 2P CO-OP',
+      touchPrimary: { action: 'shield', label: 'SLEIGH', sub: 'SHIELD' },
+      touchJump: { action: 'jump', label: 'JUMP', sub: 'HOP' },
+      touchPills: [{ action: 'duck', label: 'DUCK / SLAM &#9660;' }],
+      mobileTip: 'Swipe directly on the screen (or use D-pad) to switch lanes, jump &amp; duck! Double-tap for Magic Sleigh Shield!',
+      deckStrip: [
+        ['LEFT / RIGHT', 'Switch Snow Lane'],
+        ['A / UP', 'Jump'],
+        ['B / DOWN', 'Duck / Fast-Slam'],
+        ['X / RB / RT', 'Magic Sleigh Shield'],
+        ['MENU', 'Pause'],
+        ['2P PAD', 'Press Start to Join'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Santa Sleigh Controls',
+          lines: [
+            'Switch Lanes: <kbd>A</kbd> / <kbd>D</kbd> <em>(Solo also supports Arrows)</em>',
+            'Jump: <kbd>W</kbd> or <kbd>Space</kbd> &bull; Duck / Fast-Slam: <kbd>S</kbd>',
+            'Magic Sleigh Shield (smash trains!): <kbd>F</kbd>, <kbd>X</kbd>, or <kbd>Shift</kbd>',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Elf Sleigh Co-op (Drop-In!)',
+          lines: [
+            'Switch Lanes: <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> &bull; Jump: <kbd>&uarr;</kbd> or <kbd>R-Shift</kbd>',
+            'Duck / Fast-Slam: <kbd>&darr;</kbd> &bull; Magic Sleigh: <kbd>K</kbd> or <kbd>L</kbd>',
+            'Toggle <strong>2P</strong> on Title or press <kbd>K</kbd> / 2P <strong>Start</strong>!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'Sleigh Surfer Tricks!',
+          lines: [
+            'Ride glowing <strong>Yellow Ramps</strong> straight onto <strong>Snow Train Roofs</strong> for cookie trails!',
+            'Grab <strong>Candy Magnet</strong>, <strong>Sleigh Jetpack</strong>, <strong>Super Boots</strong>, and <strong>2X Stars</strong>!',
+          ],
+        },
+      ],
+      createGame(canvas, shell) {
+        return new window.SleighSurfersGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

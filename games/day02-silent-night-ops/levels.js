@@ -15,6 +15,7 @@
     {
       number: 1,
       name: 'COZY COTTAGE',
+      theme: 'cottage',
       subtitle: 'CROUCH BEHIND COUCHES & TOSS DOG TREATS!',
       stories: 2,
       bounds: { left: 26, right: 454, roofY: 70 },
@@ -66,6 +67,7 @@
     {
       number: 2,
       name: 'LEGO LANE',
+      theme: 'suburb',
       subtitle: 'JUMP OVER LEGOS & SNEAK PAST FLASHLIGHTS!',
       stories: 2,
       bounds: { left: 26, right: 454, roofY: 70 },
@@ -123,6 +125,7 @@
     {
       number: 3,
       name: 'LASER LODGE',
+      theme: 'lodge',
       subtitle: 'FLIP BLUE FUSE BOXES OR EMP MOTION LASERS!',
       stories: 2,
       bounds: { left: 26, right: 454, roofY: 70 },
@@ -182,6 +185,7 @@
     {
       number: 4,
       name: 'SMART-HOME',
+      theme: 'smarthome',
       subtitle: 'KID FLASHLIGHT, LASERS, CAM, DOG & ROOMBA!',
       stories: 2,
       bounds: { left: 26, right: 454, roofY: 70 },
@@ -246,6 +250,7 @@
     {
       number: 5,
       name: 'VAULT MANSION',
+      theme: 'mansion',
       subtitle: '3-STORY HEIST! WATCH FOR THE GRUMPY CAT!',
       stories: 3,
       bounds: { left: 26, right: 454, roofY: 62 },

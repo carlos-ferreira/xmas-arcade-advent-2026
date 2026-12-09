@@ -1023,12 +1023,23 @@
       this.renderNightSky(ctx);
       ctx.save();
       if (this.shakeTimer > 0) ctx.translate(Math.round((Math.random() - 0.5) * 2 * this.shakeMag), Math.round((Math.random() - 0.5) * 2 * this.shakeMag));
-      const h = this.house, b = h.bounds;
+      const h = this.house, b = h.bounds, theme = h.theme || 'cottage';
+
+      // Unique Exterior Sky & Horizon Scenario per House!
+      this.renderHouseExterior(ctx, h, theme);
 
       CoreSprites.drawSprite(ctx, this.baked.sleigh, h.sleighX, b.roofY - 22, true, 1);
       GameSprites.drawChimney(ctx, h.chimney.roofX, b.roofY - 5, this.allGiftsDelivered(), this.tick);
-      ctx.fillStyle = '#5c3824'; ctx.fillRect(b.left - 8, b.roofY - 5, (b.right - b.left) + 16, 7);
+      ctx.fillStyle = theme === 'smarthome' ? '#2c3d59' : theme === 'mansion' ? '#36233b' : '#5c3824';
+      ctx.fillRect(b.left - 8, b.roofY - 5, (b.right - b.left) + 16, 7);
       ctx.fillStyle = '#f7f8fc'; ctx.fillRect(b.left - 10, b.roofY - 8, (b.right - b.left) + 20, 4);
+      // Festive Roofline Lights (twinkling!)
+      const bulbCols = theme === 'smarthome' ? ['#6be6ff', '#f7f8fc', '#3dff72', '#6be6ff'] : ['#ff4d5a', '#ffd13b', '#3dff72', '#6be6ff'];
+      const tw = Math.floor(this.tick / 16);
+      for (let lx = b.left - 4; lx <= b.right + 4; lx += 16) {
+        ctx.fillStyle = bulbCols[(tw + Math.floor(lx / 16)) % 4];
+        ctx.fillRect(lx, b.roofY - 2, 2, 2);
+      }
 
       const houseBottom = h.floors[h.floors.length - 1].y;
       ctx.fillStyle = '#1b141a'; ctx.fillRect(b.left - 3, b.roofY, (b.right - b.left) + 6, houseBottom - b.roofY + 5);
@@ -1040,11 +1051,14 @@
         for (let wx = b.left + 8; wx < b.right; wx += 14) ctx.fillRect(wx, fl.ceilY, 2, roomH);
         const winX = fIdx % 2 === 0 ? b.left + 135 : b.right - 125, winY = fl.ceilY + 14;
         ctx.fillStyle = '#101c36'; ctx.fillRect(winX, winY, 22, 22);
-        ctx.strokeStyle = '#75492a'; ctx.lineWidth = 2; ctx.strokeRect(winX, winY, 22, 22);
-        ctx.fillStyle = '#75492a'; ctx.fillRect(winX + 10, winY, 2, 22); ctx.fillRect(winX, winY + 10, 22, 2);
+        ctx.strokeStyle = theme === 'smarthome' ? '#6be6ff' : '#75492a'; ctx.lineWidth = 2; ctx.strokeRect(winX, winY, 22, 22);
+        ctx.fillStyle = theme === 'smarthome' ? '#3c5e8a' : '#75492a'; ctx.fillRect(winX + 10, winY, 2, 22); ctx.fillRect(winX, winY + 10, 22, 2);
+        // Themed Interior Furnishings & Decor!
+        this.renderRoomDecor(ctx, theme, fl, fIdx, b);
         const lampX = (b.left + b.right) / 2;
-        ctx.fillStyle = '#ffd13b'; ctx.fillRect(lampX - 5, fl.ceilY + 1, 10, 3);
-        ctx.fillStyle = 'rgba(255, 215, 110, 0.08)'; ctx.fillRect(lampX - 28, fl.ceilY + 4, 56, roomH - 6);
+        ctx.fillStyle = theme === 'smarthome' ? '#6be6ff' : '#ffd13b'; ctx.fillRect(lampX - 5, fl.ceilY + 1, 10, 3);
+        ctx.fillStyle = theme === 'smarthome' ? 'rgba(107, 230, 255, 0.07)' : 'rgba(255, 215, 110, 0.08)';
+        ctx.fillRect(lampX - 28, fl.ceilY + 4, 56, roomH - 6);
         ctx.fillStyle = fl.trimColor; ctx.fillRect(b.left, fl.y, b.right - b.left, 5);
         ctx.fillStyle = '#9e683b'; ctx.fillRect(b.left, fl.y, b.right - b.left, 1);
       });
@@ -1129,6 +1143,189 @@
       ctx.restore();
       this.renderHUD(ctx);
       this.renderGadgetBar(ctx);
+    }
+
+    renderHouseExterior(ctx, h, theme) {
+      const b = h.bounds;
+      if (theme === 'lodge' || theme === 'mansion') {
+        // Shimmering Northern Lights (Aurora Borealis!) across the upper night sky
+        const wave = this.tick * 0.035;
+        ctx.fillStyle = theme === 'lodge' ? 'rgba(61, 255, 140, 0.12)' : 'rgba(107, 230, 255, 0.1)';
+        ctx.beginPath();
+        ctx.moveTo(0, HUD_H + 8);
+        for (let x = 0; x <= W; x += 24) ctx.lineTo(x, HUD_H + 14 + Math.sin(x * 0.025 + wave) * 6);
+        ctx.lineTo(W, HUD_H + 34); ctx.lineTo(0, HUD_H + 34); ctx.closePath(); ctx.fill();
+      }
+
+      if (theme === 'cottage') {
+        // Crescent moon + snowy pines flanking the cottage
+        ctx.fillStyle = '#ffe999'; ctx.beginPath(); ctx.arc(426, 44, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0c1324'; ctx.beginPath(); ctx.arc(431, 41, 9, 0, Math.PI * 2); ctx.fill();
+        [10, 468].forEach((tx) => {
+          ctx.fillStyle = '#124a24';
+          ctx.fillRect(tx - 8, 175, 16, 48); ctx.fillRect(tx - 6, 152, 12, 26); ctx.fillRect(tx - 3, 136, 6, 18);
+          ctx.fillStyle = 'rgba(247, 248, 252, 0.55)'; ctx.fillRect(tx - 6, 152, 12, 2); ctx.fillRect(tx - 8, 175, 16, 2);
+        });
+      } else if (theme === 'suburb') {
+        // Neighborhood fence & snowy streetlamp on the sides
+        ctx.fillStyle = '#202b47';
+        ctx.fillRect(0, 194, 24, 46); ctx.fillRect(456, 194, 24, 46);
+        ctx.fillStyle = '#ffd13b'; ctx.fillRect(10, 142, 4, 4);
+        ctx.fillStyle = '#505c73'; ctx.fillRect(11, 146, 2, 92);
+        ctx.fillStyle = 'rgba(255, 209, 59, 0.14)'; ctx.beginPath(); ctx.arc(12, 144, 12, 0, Math.PI * 2); ctx.fill();
+      } else if (theme === 'lodge') {
+        // Alpine snow peaks behind the cabin!
+        ctx.fillStyle = '#182442';
+        ctx.beginPath(); ctx.moveTo(0, b.roofY + 20); ctx.lineTo(140, 30); ctx.lineTo(260, b.roofY + 10); ctx.lineTo(380, 26); ctx.lineTo(W, b.roofY + 20); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(247, 248, 252, 0.25)';
+        ctx.beginPath(); ctx.moveTo(124, 42); ctx.lineTo(140, 30); ctx.lineTo(156, 42); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(364, 38); ctx.lineTo(380, 26); ctx.lineTo(396, 38); ctx.closePath(); ctx.fill();
+      } else if (theme === 'smarthome') {
+        // Blinking rooftop satellite dish & modern blue roofline glow!
+        const dx = b.right - 34, dy = b.roofY - 8;
+        ctx.fillStyle = '#9aa8c2'; ctx.fillRect(dx, dy - 10, 2, 10);
+        ctx.strokeStyle = '#cfd7e6'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(dx + 4, dy - 12, 7, Math.PI * 0.65, Math.PI * 1.45); ctx.stroke();
+        ctx.fillStyle = Math.floor(this.tick / 14) % 2 === 0 ? '#ff4242' : '#6be6ff';
+        ctx.fillRect(dx + 6, dy - 15, 2, 2);
+      } else if (theme === 'mansion') {
+        // Grand full moon + twin Gothic mansion turrets!
+        ctx.fillStyle = 'rgba(255, 232, 150, 0.25)'; ctx.beginPath(); ctx.arc(412, 42, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe999'; ctx.beginPath(); ctx.arc(412, 42, 11, 0, Math.PI * 2); ctx.fill();
+        [b.left - 4, b.right - 14].forEach((tx) => {
+          ctx.fillStyle = '#2d1e36'; ctx.fillRect(tx, b.roofY - 22, 18, 20);
+          ctx.fillStyle = '#472d54';
+          ctx.beginPath(); ctx.moveTo(tx - 2, b.roofY - 22); ctx.lineTo(tx + 9, b.roofY - 34); ctx.lineTo(tx + 20, b.roofY - 22); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ffd13b'; ctx.fillRect(tx + 7, b.roofY - 15, 4, 6);
+        });
+      }
+    }
+
+    renderRoomDecor(ctx, theme, fl, fIdx, b) {
+      const fy = fl.y, cy = fl.ceilY;
+      const fireFlicker = Math.floor(this.tick / 6) % 2 === 0;
+
+      if (theme === 'cottage') {
+        if (fIdx === 0) {
+          // Cozy upstairs quilt bed + wall wreath
+          ctx.fillStyle = '#5e3415'; ctx.fillRect(284, fy - 12, 34, 12);
+          ctx.fillStyle = '#9c1419'; ctx.fillRect(286, fy - 10, 26, 7);
+          ctx.fillStyle = '#f7f8fc'; ctx.fillRect(310, fy - 11, 6, 4);
+          // Holiday wreath on wall
+          ctx.strokeStyle = '#1fa845'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(218, cy + 26, 7, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#d92128'; ctx.fillRect(216, cy + 31, 4, 3);
+        } else {
+          // Downstairs crackling fireplace with hanging stockings + bookshelf + knit rug!
+          ctx.fillStyle = '#6b2a22'; ctx.fillRect(72, fy - 30, 36, 30);
+          ctx.fillStyle = '#472818'; ctx.fillRect(68, fy - 32, 44, 4);
+          ctx.fillStyle = '#140c10'; ctx.fillRect(80, fy - 18, 20, 18);
+          ctx.fillStyle = fireFlicker ? '#f47b20' : '#ffd13b'; ctx.fillRect(84, fy - 10, 12, 10);
+          ctx.fillStyle = fireFlicker ? '#ffd13b' : '#ff4d5a'; ctx.fillRect(87, fy - 13, 6, 6);
+          // Hanging stockings
+          [75, 87, 99].forEach((sx, i) => {
+            ctx.fillStyle = i % 2 === 0 ? '#d92128' : '#1fa845'; ctx.fillRect(sx, fy - 28, 4, 7);
+            ctx.fillStyle = '#f7f8fc'; ctx.fillRect(sx, fy - 28, 4, 2);
+          });
+          // Bookshelf + patterned floor rug
+          ctx.fillStyle = '#4a2b18'; ctx.fillRect(256, fy - 34, 26, 34);
+          ['#d92128', '#3dff72', '#6be6ff', '#ffd13b'].forEach((col, i) => {
+            ctx.fillStyle = col; ctx.fillRect(259 + i * 5, fy - 28, 3, 7); ctx.fillRect(260 + i * 5, fy - 17, 3, 7);
+          });
+          ctx.fillStyle = 'rgba(217, 33, 40, 0.35)'; ctx.fillRect(178, fy - 2, 72, 2);
+        }
+      } else if (theme === 'suburb') {
+        if (fIdx === 0) {
+          // Kids' Playroom: colorful pennant bunting + toy shelf + framed rocket poster!
+          for (let px = b.left + 12; px < b.right - 20; px += 18) {
+            ctx.fillStyle = (px / 18) % 2 === 0 ? 'rgba(255, 209, 59, 0.45)' : 'rgba(107, 230, 255, 0.4)';
+            ctx.fillRect(px, cy + 4, 8, 5);
+          }
+          ctx.fillStyle = '#4f3222'; ctx.fillRect(276, fy - 28, 28, 28);
+          ctx.fillStyle = '#ff4d5a'; ctx.fillRect(280, fy - 24, 6, 6);
+          ctx.fillStyle = '#ffd13b'; ctx.fillRect(289, fy - 23, 6, 5);
+          ctx.fillStyle = '#3dff72'; ctx.fillRect(282, fy - 14, 10, 6);
+          ctx.fillStyle = '#1b2d52'; ctx.fillRect(344, cy + 16, 18, 22);
+          ctx.strokeStyle = '#ffd13b'; ctx.lineWidth = 1; ctx.strokeRect(344.5, cy + 16.5, 17, 21);
+        } else {
+          // Rec Room: glowing retro TV + twinkling ceiling garland + checkered floor rug
+          ctx.fillStyle = '#382924'; ctx.fillRect(156, fy - 20, 24, 20);
+          ctx.fillStyle = fireFlicker ? '#4088c4' : '#56a6e8'; ctx.fillRect(159, fy - 17, 15, 12);
+          ctx.fillStyle = '#9aa8c2'; ctx.fillRect(164, fy - 24, 1, 4); ctx.fillRect(171, fy - 24, 1, 4);
+          // Festive ceiling garland
+          ctx.fillStyle = '#126328'; ctx.fillRect(b.left + 4, cy + 2, b.right - b.left - 8, 3);
+          for (let gx = b.left + 14; gx < b.right - 14; gx += 22) {
+            ctx.fillStyle = (Math.floor(this.tick / 14) + gx) % 2 === 0 ? '#ffd13b' : '#ff4d5a';
+            ctx.fillRect(gx, cy + 4, 2, 2);
+          }
+        }
+      } else if (theme === 'lodge') {
+        // Horizontal rustic log-cabin wall beams on both floors!
+        ctx.fillStyle = 'rgba(130, 82, 42, 0.16)';
+        for (let ly = cy + 10; ly < fy; ly += 12) ctx.fillRect(b.left, ly, b.right - b.left, 2);
+        if (fIdx === 0) {
+          // Mounted crossed skis on the loft wall!
+          ctx.strokeStyle = '#d92128'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(276, cy + 14); ctx.lineTo(302, cy + 40); ctx.moveTo(302, cy + 14); ctx.lineTo(276, cy + 40); ctx.stroke();
+        } else {
+          // Security cabin glowing monitor wall + plaid rug!
+          ctx.fillStyle = '#1b2638'; ctx.fillRect(194, cy + 16, 36, 22);
+          ctx.fillStyle = '#123d28'; ctx.fillRect(197, cy + 19, 14, 14); ctx.fillRect(213, cy + 19, 14, 14);
+          ctx.fillStyle = fireFlicker ? '#3dff72' : '#6be6ff'; ctx.fillRect(199, cy + 23, 8, 2); ctx.fillRect(215, cy + 27, 8, 2);
+        }
+      } else if (theme === 'smarthome') {
+        // Sleek accent wall stripes & glowing smart-home panels!
+        ctx.fillStyle = 'rgba(107, 230, 255, 0.06)';
+        ctx.fillRect(b.left + 8, cy + 4, b.right - b.left - 16, 3);
+        if (fIdx === 0) {
+          // Glowing wall tablet & abstract framed art
+          ctx.fillStyle = '#162840'; ctx.fillRect(160, cy + 24, 16, 12);
+          ctx.fillStyle = '#6be6ff'; ctx.fillRect(162, cy + 26, 12, 8);
+          ctx.fillStyle = '#20263b'; ctx.fillRect(298, cy + 14, 24, 20);
+          ctx.fillStyle = '#ff4d5a'; ctx.fillRect(302, cy + 18, 8, 8);
+          ctx.fillStyle = '#ffd13b'; ctx.fillRect(310, cy + 22, 8, 8);
+        } else {
+          // Blinking smart-home server rack + wall-mounted digital Yule-log TV!
+          ctx.fillStyle = '#182236'; ctx.fillRect(80, fy - 38, 20, 38);
+          for (let sy = fy - 34; sy < fy - 6; sy += 6) {
+            ctx.fillStyle = '#2a3c5c'; ctx.fillRect(83, sy, 14, 4);
+            ctx.fillStyle = (Math.floor(this.tick / 10) + sy) % 3 === 0 ? '#3dff72' : '#6be6ff';
+            ctx.fillRect(84, sy + 1, 2, 2);
+          }
+          // Giant wall-mounted digital fireplace screen
+          ctx.fillStyle = '#121826'; ctx.fillRect(240, cy + 16, 44, 26);
+          ctx.fillStyle = '#221418'; ctx.fillRect(243, cy + 19, 38, 20);
+          ctx.fillStyle = fireFlicker ? '#f47b20' : '#ffd13b'; ctx.fillRect(256, cy + 29, 12, 10);
+          ctx.fillStyle = '#ffd13b'; ctx.fillRect(259, cy + 25, 6, 6);
+        }
+      } else if (theme === 'mansion') {
+        if (fIdx === 0) {
+          // Attic rafters & vintage storage trunks
+          ctx.fillStyle = 'rgba(120, 82, 48, 0.25)';
+          for (let rx = b.left + 30; rx < b.right - 20; rx += 64) ctx.fillRect(rx, cy, 4, fy - cy);
+          ctx.fillStyle = '#5e3415'; ctx.fillRect(156, fy - 14, 24, 14);
+          ctx.fillStyle = '#ffd13b'; ctx.fillRect(166, fy - 10, 4, 4);
+        } else if (fIdx === 1) {
+          // Grand Gallery: gold-framed royal portraits + velvet drapes + crystal chandelier!
+          [184, 294].forEach((px) => {
+            ctx.fillStyle = '#381e2c'; ctx.fillRect(px, cy + 12, 22, 26);
+            ctx.strokeStyle = '#ffd13b'; ctx.lineWidth = 2; ctx.strokeRect(px, cy + 12, 22, 26);
+            ctx.fillStyle = '#d92128'; ctx.fillRect(px + 6, cy + 22, 10, 12);
+            ctx.fillStyle = '#f8c39b'; ctx.fillRect(px + 8, cy + 16, 6, 6);
+          });
+          ctx.fillStyle = 'rgba(217, 33, 40, 0.28)'; ctx.fillRect(b.left + 8, fy - 2, b.right - b.left - 16, 2);
+        } else {
+          // Floor 2: North Pole Vault — riveted steel wall panels & giant Golden Bank-Vault Door!
+          ctx.fillStyle = 'rgba(130, 155, 190, 0.1)';
+          for (let vx = b.left + 20; vx < b.right - 20; vx += 44) ctx.fillRect(vx, cy, 2, fy - cy);
+          const vcx = 266, vcy = fy - 24;
+          ctx.fillStyle = '#384661'; ctx.beginPath(); ctx.arc(vcx, vcy, 20, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffd13b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(vcx, vcy, 18, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = '#9aa8c2'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(vcx - 9, vcy); ctx.lineTo(vcx + 9, vcy); ctx.moveTo(vcx, vcy - 9); ctx.lineTo(vcx, vcy + 9); ctx.stroke();
+          ctx.fillStyle = '#ffd13b'; ctx.beginPath(); ctx.arc(vcx, vcy, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
     }
 
     renderVisionCones(ctx) {

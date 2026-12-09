@@ -20,6 +20,7 @@
     {
       number: 1,
       name: 'SWEATER LANE',
+      theme: 'village',
       subtitle: 'FREEZE & BOWL THE FAST FOOD!',
       wrapSides: false,
       santaNapping: false,
@@ -59,6 +60,7 @@
     {
       number: 2,
       name: 'HOT DOG HAVOC',
+      theme: 'villageBoss',
       subtitle: 'BOSS: TOPPLE THE BOUNCING MEGA HOT DOG!',
       isBossStage: true,
       wrapSides: false,
@@ -99,6 +101,7 @@
     {
       number: 3,
       name: 'FRY-DAY NIGHT',
+      theme: 'diner',
       subtitle: 'DODGE FLYING FRIES & PIZZA!',
       wrapSides: false,
       santaNapping: false,
@@ -140,6 +143,7 @@
     {
       number: 4,
       name: 'CRISPY CRATER',
+      theme: 'diner',
       subtitle: 'BOSS: DODGE THE MEGA FRY BOX 3-FRY VOLLEY!',
       isBossStage: true,
       wrapSides: false,
@@ -180,6 +184,7 @@
     {
       number: 5,
       name: 'SWEATER STREET',
+      theme: 'sweater',
       subtitle: 'CLASSIC KNIT ARENA - COMBO TIME!',
       wrapSides: false,
       santaNapping: false,
@@ -221,6 +226,7 @@
     {
       number: 6,
       name: 'PEPPERONI SKY',
+      theme: 'pizzaSky',
       subtitle: 'BOSS: GROUND THE FLYING MEGA PIZZA SLICE!',
       isBossStage: true,
       wrapSides: true,
@@ -262,6 +268,7 @@
     {
       number: 7,
       name: 'SODA POP TOWER',
+      theme: 'sodaFactory',
       subtitle: 'SIDE EDGES WRAP AROUND!',
       wrapSides: true,
       santaNapping: false,
@@ -307,6 +314,7 @@
     {
       number: 8,
       name: 'FIZZ FACTORY',
+      theme: 'sodaFactory',
       subtitle: 'BOSS: COOL DOWN THE MEGA SODA POP!',
       isBossStage: true,
       wrapSides: false,
@@ -348,6 +356,7 @@
     {
       number: 9,
       name: 'MIDNIGHT BUFFET',
+      theme: 'banquet',
       subtitle: 'ALL-YOU-CAN-FREEZE FAST FOOD FRENZY!',
       wrapSides: true,
       santaNapping: false,
@@ -392,6 +401,7 @@
     {
       number: 10,
       name: 'SANTA IS FULL!',
+      theme: 'banquet',
       subtitle: 'FINAL BOSS: TOPPLE THE MEGA BURGER!',
       isBossStage: true,
       wrapSides: false,

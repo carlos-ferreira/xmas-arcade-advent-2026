@@ -1155,14 +1155,187 @@
       CoreSprites.present(this.ctx, this.buf, this.knitMode, SCALE);
     }
 
-    renderBackground(ctx, bgColor) {
+    renderBackground(ctx, bgColor, theme = null) {
       ctx.fillStyle = bgColor || '#0e1526';
       ctx.fillRect(0, 0, W, H);
-      [[36, 46], [164, 56], [316, 52], [444, 48], [104, 174], [240, 174], [376, 174], [44, 232], [436, 232]]
-        .forEach(([mx, my]) => CoreSprites.drawSnowflake(ctx, mx, my, 8, 'rgba(65, 94, 145, 0.22)'));
+      if (theme) this.renderStageScenario(ctx, theme);
+      else {
+        [[36, 46], [164, 56], [316, 52], [444, 48], [104, 174], [240, 174], [376, 174], [44, 232], [436, 232]]
+          .forEach(([mx, my]) => CoreSprites.drawSnowflake(ctx, mx, my, 8, 'rgba(65, 94, 145, 0.22)'));
+      }
       for (const sf of this.snowflakes) {
         ctx.fillStyle = sf.bg ? 'rgba(130, 165, 220, 0.25)' : 'rgba(247, 248, 252, 0.35)';
         ctx.fillRect(Math.round(sf.x), Math.round(sf.y), sf.r > 2 ? 2 : 1, sf.r > 2 ? 2 : 1);
+      }
+    }
+
+    renderStageScenario(ctx, theme) {
+      const tw = Math.floor(this.tick / 16);
+      const bulbCols = ['#ff4d5a', '#ffd13b', '#6be6ff', '#3dff72'];
+
+      if (theme === 'village' || theme === 'villageBoss') {
+        // Twinkling starry sky + crescent moon
+        for (let i = 0; i < 18; i++) {
+          const sx = (i * 67 + 19) % W, sy = HUD_H + 8 + ((i * 29) % 52);
+          ctx.fillStyle = (tw + i) % 3 === 0 ? 'rgba(255, 235, 160, 0.65)' : 'rgba(180, 210, 255, 0.35)';
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+        ctx.fillStyle = '#ffe999';
+        ctx.beginPath(); ctx.arc(412, 52, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = theme === 'villageBoss' ? '#1a1222' : '#0e1526';
+        ctx.beginPath(); ctx.arc(418, 49, 11, 0, Math.PI * 2); ctx.fill();
+
+        // Distant snowy pine hills
+        ctx.fillStyle = 'rgba(24, 38, 68, 0.85)';
+        ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(0, 188); ctx.lineTo(82, 146); ctx.lineTo(175, 182); ctx.lineTo(295, 136); ctx.lineTo(395, 178); ctx.lineTo(W, 152); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(195, 220, 255, 0.14)';
+        ctx.fillRect(62, 146, 38, 4); ctx.fillRect(274, 136, 42, 4);
+
+        // Cozy North Pole Cottages & glowing warm windows along lower backdrop
+        [[28, 214, 52, 42, '#4a212a'], [122, 222, 44, 34, '#243c32'], [316, 218, 54, 38, '#4a212a'], [404, 210, 50, 46, '#2b2d4a']].forEach(([x, y, w, h, roof]) => {
+          ctx.fillStyle = '#1b2238'; ctx.fillRect(x, y, w, h);
+          ctx.fillStyle = roof; ctx.fillRect(x - 3, y - 6, w + 6, 8);
+          ctx.fillStyle = 'rgba(247, 248, 252, 0.35)'; ctx.fillRect(x - 3, y - 8, w + 6, 3);
+          ctx.fillStyle = 'rgba(255, 209, 59, 0.42)';
+          ctx.fillRect(x + 8, y + 9, 9, 9); ctx.fillRect(x + w - 17, y + 9, 9, 9);
+        });
+
+        // Draped twinkling Christmas lights along the top!
+        ctx.strokeStyle = 'rgba(90, 120, 170, 0.35)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 24) ctx.lineTo(x, HUD_H + 6 + Math.abs(Math.sin(x * 0.03)) * 10);
+        ctx.stroke();
+        for (let x = 12; x < W; x += 24) {
+          ctx.fillStyle = bulbCols[(tw + Math.floor(x / 24)) % 4];
+          ctx.fillRect(x - 1, HUD_H + 10 + Math.round(Math.abs(Math.sin(x * 0.03)) * 8), 3, 3);
+        }
+        if (theme === 'villageBoss') {
+          ctx.fillStyle = 'rgba(255, 100, 60, 0.14)'; ctx.fillRect(172, 162, 136, 22);
+          ctx.strokeStyle = 'rgba(255, 160, 80, 0.4)'; ctx.strokeRect(172.5, 162.5, 135, 21);
+          Font.draw(ctx, 'HOT DOG STAND', W / 2, 170, 'rgba(255, 190, 95, 0.55)', 1, 'center');
+        }
+      } else if (theme === 'diner') {
+        // Retro 50s Fast-Food Diner Backdrop!
+        // Subtle red/cream diner tiles band across middle wall
+        for (let tx = 0; tx < W; tx += 16) {
+          ctx.fillStyle = (tx / 16) % 2 === 0 ? 'rgba(217, 33, 40, 0.12)' : 'rgba(247, 248, 252, 0.07)';
+          ctx.fillRect(tx, 146, 16, 12);
+          ctx.fillRect(tx, 204, 16, 12);
+        }
+        // Chrome diner jukebox / counter silhouettes
+        ctx.fillStyle = 'rgba(90, 108, 145, 0.22)';
+        ctx.fillRect(18, 204, 48, 56); ctx.fillRect(W - 66, 204, 48, 56);
+        ctx.fillStyle = 'rgba(107, 230, 255, 0.18)';
+        ctx.fillRect(26, 212, 32, 18); ctx.fillRect(W - 58, 212, 32, 18);
+
+        // Glowing Neon Diner Signs (flickering softly!)
+        const neonOn = Math.floor(this.tick / 22) % 6 !== 0;
+        ctx.fillStyle = 'rgba(18, 14, 30, 0.65)';
+        ctx.fillRect(54, 42, 92, 24); ctx.fillRect(334, 42, 92, 24);
+        ctx.strokeStyle = neonOn ? 'rgba(255, 209, 59, 0.55)' : 'rgba(255, 209, 59, 0.2)';
+        ctx.lineWidth = 1; ctx.strokeRect(54.5, 42.5, 91, 23);
+        ctx.strokeStyle = 'rgba(255, 80, 120, 0.5)'; ctx.strokeRect(334.5, 42.5, 91, 23);
+        Font.draw(ctx, 'HOT FRIES!', 100, 51, neonOn ? 'rgba(255, 215, 70, 0.68)' : 'rgba(255, 215, 70, 0.25)', 1, 'center');
+        Font.draw(ctx, 'OPEN 24H', 380, 51, 'rgba(255, 110, 145, 0.65)', 1, 'center');
+
+        // Soft warm hanging diner pendant lights
+        [108, 240, 372].forEach((lx) => {
+          ctx.fillStyle = 'rgba(255, 209, 59, 0.06)';
+          ctx.beginPath(); ctx.moveTo(lx, 32); ctx.lineTo(lx - 42, 146); ctx.lineTo(lx + 42, 146); ctx.closePath(); ctx.fill();
+        });
+      } else if (theme === 'sweater') {
+        // Ugly Christmas Sweater Fair-Isle Knit Pattern Wall!
+        for (let row = 0; row < 4; row++) {
+          const ry = 44 + row * 58;
+          ctx.fillStyle = row % 2 === 0 ? 'rgba(217, 33, 40, 0.12)' : 'rgba(31, 168, 69, 0.12)';
+          ctx.fillRect(0, ry, W, 18);
+          for (let dx = 12; dx < W; dx += 24) {
+            ctx.fillStyle = 'rgba(255, 209, 59, 0.14)';
+            ctx.fillRect(dx, ry + 5, 4, 8); ctx.fillRect(dx - 2, ry + 7, 8, 4);
+          }
+        }
+        // Giant background snowflakes & hanging knit stockings
+        [[86, 62], [394, 62], [240, 174]].forEach(([sx, sy]) => CoreSprites.drawSnowflake(ctx, sx, sy, 12, 'rgba(159, 242, 255, 0.18)'));
+        [120, 180, 300, 360].forEach((sx, idx) => {
+          ctx.fillStyle = idx % 2 === 0 ? 'rgba(217, 33, 40, 0.35)' : 'rgba(31, 168, 69, 0.35)';
+          ctx.fillRect(sx, 96, 8, 12); ctx.fillRect(sx - 3, 104, 11, 5);
+          ctx.fillStyle = 'rgba(247, 248, 252, 0.45)'; ctx.fillRect(sx - 1, 95, 10, 3);
+        });
+      } else if (theme === 'pizzaSky') {
+        // Giant Glowing Pepperoni Moon + Night City Rooftops!
+        for (let i = 0; i < 22; i++) {
+          const sx = (i * 53 + 11) % W, sy = HUD_H + 6 + ((i * 37) % 100);
+          ctx.fillStyle = (tw + i) % 2 === 0 ? 'rgba(255, 230, 140, 0.55)' : 'rgba(180, 210, 255, 0.3)';
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+        // Giant Golden Cheese Moon with subtle pepperoni craters!
+        ctx.fillStyle = 'rgba(255, 209, 59, 0.12)';
+        ctx.beginPath(); ctx.arc(240, 106, 48, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255, 212, 84, 0.36)';
+        ctx.beginPath(); ctx.arc(240, 106, 36, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(217, 45, 45, 0.32)';
+        [[228, 96, 5], [250, 100, 6], [236, 118, 5], [252, 116, 4], [224, 112, 4]].forEach(([px, py, pr]) => {
+          ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+        });
+        // Distant city skyline silhouettes with tiny twinkling windows
+        [[0, 205, 58], [62, 186, 46], [116, 212, 52], [180, 195, 44], [260, 198, 54], [322, 180, 50], [382, 204, 48], [434, 190, 46]].forEach(([bx, by, bw], idx) => {
+          ctx.fillStyle = 'rgba(18, 22, 44, 0.85)';
+          ctx.fillRect(bx, by, bw, H - by);
+          ctx.fillStyle = 'rgba(255, 209, 59, 0.25)';
+          for (let wy = by + 8; wy < H - 18; wy += 12) {
+            if ((idx + wy) % 3 !== 0) ctx.fillRect(bx + 8, wy, 5, 6);
+            if ((idx + wy) % 2 === 0) ctx.fillRect(bx + bw - 14, wy, 5, 6);
+          }
+        });
+      } else if (theme === 'sodaFactory') {
+        // Fizzy Soda Bottling Vats with live rising bubbles!
+        [44, 166, 314, 436].forEach((vx, idx) => {
+          ctx.fillStyle = 'rgba(30, 48, 86, 0.55)';
+          ctx.fillRect(vx - 18, HUD_H + 6, 36, H - HUD_H - 16);
+          ctx.fillStyle = idx % 2 === 0 ? 'rgba(217, 33, 68, 0.22)' : 'rgba(60, 195, 255, 0.2)';
+          ctx.fillRect(vx - 14, HUD_H + 22, 28, H - HUD_H - 36);
+          ctx.strokeStyle = 'rgba(155, 190, 235, 0.28)'; ctx.lineWidth = 1;
+          ctx.strokeRect(vx - 17.5, HUD_H + 6.5, 35, H - HUD_H - 17);
+          // Rising fizzy bubbles!
+          for (let b = 0; b < 5; b++) {
+            const by = H - 16 - ((this.tick * (0.8 + b * 0.15) + idx * 37 + b * 46) % (H - HUD_H - 42));
+            const bx = vx - 8 + ((b * 7 + idx * 5) % 16);
+            ctx.fillStyle = 'rgba(247, 248, 252, 0.42)';
+            ctx.fillRect(Math.round(bx), Math.round(by), b % 2 === 0 ? 3 : 2, b % 2 === 0 ? 3 : 2);
+          }
+        });
+        // Steel cross-beams & factory pressure gauge
+        ctx.fillStyle = 'rgba(120, 145, 190, 0.18)';
+        ctx.fillRect(0, 114, W, 5); ctx.fillRect(0, 174, W, 5);
+        Font.draw(ctx, 'NORTH POLE FIZZ CO.', W / 2, 118, 'rgba(107, 230, 255, 0.35)', 1, 'center');
+      } else if (theme === 'banquet') {
+        // Grand Royal Christmas Banquet Hall!
+        // Velvet crimson curtains flanking left & right walls
+        ctx.fillStyle = 'rgba(156, 20, 32, 0.34)';
+        ctx.fillRect(0, HUD_H, 34, H - HUD_H); ctx.fillRect(W - 34, HUD_H, 34, H - HUD_H);
+        ctx.fillStyle = 'rgba(255, 209, 59, 0.25)';
+        ctx.fillRect(32, HUD_H, 2, H - HUD_H); ctx.fillRect(W - 34, HUD_H, 2, H - HUD_H);
+        // 3 Arched Cathedral Windows showing snowy moonlight!
+        [108, 240, 372].forEach((wx) => {
+          ctx.fillStyle = '#0e1934';
+          ctx.fillRect(wx - 22, 62, 44, 72);
+          ctx.beginPath(); ctx.arc(wx, 62, 22, Math.PI, 0); ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 209, 59, 0.35)'; ctx.lineWidth = 2;
+          ctx.strokeRect(wx - 22, 62, 44, 72);
+          ctx.fillStyle = 'rgba(255, 209, 59, 0.22)';
+          ctx.fillRect(wx - 1, 42, 2, 92); ctx.fillRect(wx - 22, 96, 44, 2);
+        });
+        // Glowing Banquet Chandeliers!
+        [146, 334].forEach((cx) => {
+          ctx.fillStyle = 'rgba(255, 209, 59, 0.45)';
+          ctx.fillRect(cx - 1, HUD_H, 2, 14); ctx.fillRect(cx - 14, HUD_H + 14, 28, 3);
+          ctx.fillStyle = 'rgba(255, 225, 110, 0.1)';
+          ctx.beginPath(); ctx.arc(cx, HUD_H + 16, 26, 0, Math.PI * 2); ctx.fill();
+          [-12, 0, 12].forEach((ox) => {
+            ctx.fillStyle = tw % 2 === 0 ? '#ffd13b' : '#fff2b2';
+            ctx.fillRect(cx + ox - 1, HUD_H + 10, 2, 4);
+          });
+        });
       }
     }
 
@@ -1247,7 +1420,7 @@
     }
 
     renderGameplay(ctx) {
-      this.renderBackground(ctx, this.stage.bgTint);
+      this.renderBackground(ctx, this.stage.bgTint, this.stage.theme);
       ctx.save();
       if (this.shakeTimer > 0) ctx.translate(Math.round((Math.random() - 0.5) * 2 * this.shakeMag), Math.round((Math.random() - 0.5) * 2 * this.shakeMag));
       for (const l of this.stage.ladders) CoreSprites.drawLadder(ctx, l.x, l.yTop, l.yBottom, l.w, l.slant || 0);

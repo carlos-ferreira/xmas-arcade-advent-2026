@@ -116,8 +116,11 @@
     const game = config.createGame(canvas, shellApi);
     global.__xmasGame = game;
 
-    // Restore knit preference from shared storage
-    if (Storage && game && typeof game.knitMode === 'string') {
+    const isCustomQuality = Boolean(config.qualityBtnLabel);
+    const qualityPrefix = config.qualityBtnLabel || 'KNIT';
+
+    // Restore knit preference from shared storage (for pixel-art games)
+    if (Storage && !isCustomQuality && game && typeof game.knitMode === 'string') {
       const saved = Storage.getPrefs();
       if (saved.knitMode) game.knitMode = saved.knitMode;
     }
@@ -140,7 +143,7 @@
       const padActive = Boolean(game && game.input && game.input.gamepadActive);
       document.body.classList.toggle('deck-mode', deckActive);
       document.body.classList.toggle('gamepad-active', padActive);
-      if (game && game.knitMode) btnKnit.textContent = 'KNIT: ' + game.knitMode.toUpperCase();
+      if (game && game.knitMode) btnKnit.textContent = qualityPrefix + ': ' + game.knitMode.toUpperCase();
       btnBgm.textContent = 'MUSIC: ' + (Audio.bgmEnabled ? 'ON' : 'OFF');
       btnMute.textContent = 'SOUND: ' + (Audio.muted ? 'OFF' : 'ON');
       btnPause.textContent = game && game.state === 'paused' ? 'RESUME' : 'PAUSE';
@@ -161,7 +164,7 @@
     btnKnit.addEventListener('click', () => {
       if (game && typeof game.cycleKnitMode === 'function') {
         const next = game.cycleKnitMode();
-        if (Storage) Storage.savePrefs({ knitMode: next });
+        if (Storage && !isCustomQuality) Storage.savePrefs({ knitMode: next });
         syncUI();
       }
     });

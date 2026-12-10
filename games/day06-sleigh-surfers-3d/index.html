@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DAY 06: SLEIGH SURFERS 3D — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c1a38'/%3E%3Cpolygon points='8,2 14,5.5 8,9 2,5.5' fill='%236be6ff'/%3E%3Cpolygon points='2,5.5 8,9 8,14 2,10.5' fill='%23d92128'/%3E%3Cpolygon points='14,5.5 8,9 8,14 14,10.5' fill='%23ffd13b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../vendor/three.min.js"></script>
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="models.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'sleigh-surfers-3d',
+      title: 'SLEIGH SURFERS 3D',
+      subtitle: 'DAY 06 &bull; TRUE 3D SNOW EXPRESS &bull; 1P / 2P CO-OP',
+      themeClass: 'theme-3d',
+      qualityBtnLabel: 'GFX',
+      touchPrimary: { action: 'shield', label: 'SLEIGH', sub: 'SHIELD' },
+      touchJump: { action: 'jump', label: 'JUMP', sub: 'HOP' },
+      touchPills: [{ action: 'duck', label: 'DUCK / SLAM &#9660;' }],
+      mobileTip: 'Swipe directly on the 3D screen (or use D-pad) to switch lanes, jump &amp; duck! Double-tap for Magic Sleigh Shield!',
+      deckStrip: [
+        ['LEFT / RIGHT', 'Switch Snow Lane'],
+        ['A / UP', 'Jump'],
+        ['B / DOWN', 'Duck / Fast-Slam'],
+        ['X / RB / RT', 'Magic Sleigh Shield'],
+        ['MENU', 'Pause'],
+        ['2P PAD', 'Press Start to Join'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Santa 3D Sleigh Controls',
+          lines: [
+            'Switch Lanes: <kbd>A</kbd> / <kbd>D</kbd> <em>(Solo also supports Arrows)</em>',
+            'Jump: <kbd>W</kbd> or <kbd>Space</kbd> &bull; Duck / Fast-Slam: <kbd>S</kbd>',
+            'Magic Sleigh Shield (smash trains!): <kbd>F</kbd>, <kbd>X</kbd>, or <kbd>Shift</kbd>',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Elf 3D Sleigh Co-op (Drop-In!)',
+          lines: [
+            'Switch Lanes: <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> &bull; Jump: <kbd>&uarr;</kbd> or <kbd>R-Shift</kbd>',
+            'Duck / Fast-Slam: <kbd>&darr;</kbd> &bull; Magic Sleigh: <kbd>K</kbd> or <kbd>L</kbd>',
+            'Toggle <strong>2P</strong> on Title or press <kbd>K</kbd> / 2P <strong>Start</strong>!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'True 3D A/B Test vs Day 05!',
+          lines: [
+            'Real-time WebGL 3D sleigh, trains, dynamic shadows, aurora sky &amp; chase camera!',
+            'Press <kbd>N</kbd> or click <strong>GFX</strong> to switch <strong>HIGH / MED / FAST</strong> 3D quality.',
+          ],
+        },
+      ],
+      createGame(canvas, shell) {
+        return new window.SleighSurfers3DGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

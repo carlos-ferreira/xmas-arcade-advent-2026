@@ -49,6 +49,15 @@
       path: 'games/day05-sleigh-surfers/index.html',
       players: '1-2P',
     },
+    6: {
+      id: 'sleigh-surfers-3d',
+      title: 'SLEIGH SURFERS 3D',
+      genre: 'TRUE 3D SNOW SLEIGH RUNNER',
+      accent: '#3dff72',
+      icon: '3D SLEIGH',
+      path: 'games/day06-sleigh-surfers-3d/index.html',
+      players: '1-2P',
+    },
   };
 
   const DAYS = [];

@@ -7,7 +7,8 @@
 - **Day 02 — Silent Night Ops:** 1–2P *Door Kickers*-style cutaway stealth Santa delivery
 - **Day 03 — Rooftop Rush:** 1–2P endless rooftop parkour & chimney present runner
 - **Day 04 — Santa Survivors:** 1–2P PvZ-elements × Vampire Survivors hold-to-fire & dash arena
-- **Day 05 — Sleigh Surfers:** 1–2P *Subway Surfers*-style 3-lane snowy sleigh runner with train-roof surfing & jetpacks
+- **Day 05 — Sleigh Surfers:** 1–2P pixel-art *Subway Surfers*-style 3-lane snowy sleigh runner with train-roof surfing & jetpacks
+- **Day 06 — Sleigh Surfers 3D:** 1–2P true WebGL 3D (Three.js) snow express sleigh runner with real 3D models, shadows, dynamic chase camera & vector HUD (A/B test vs Day 05!)
 
 ## Playing
 - **Desktop / Local:** Open `index.html` directly in any browser (or serve with `python3 -m http.server 4180`).

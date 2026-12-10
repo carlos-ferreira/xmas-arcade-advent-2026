@@ -786,13 +786,13 @@
 
       const pad = this.input.padStates[pIdx];
       if (pad) {
-        if (pad.left) left = true;
-        if (pad.right) right = true;
-        if (pad.down) down = true;
+        if (pad.curr.left) left = true;
+        if (pad.curr.right) right = true;
+        if (pad.curr.down) down = true;
         if (pad.just.down) downJust = true;
-        if (pad.a || pad.up) jumpHeld = true;
+        if (pad.curr.a || pad.curr.up) jumpHeld = true;
         if (pad.just.a || pad.just.up) jumpJust = true;
-        if (pad.x || pad.b || pad.rb || pad.rt) attackHeld = true;
+        if (pad.curr.x || pad.curr.b || pad.curr.rb || pad.curr.rt) attackHeld = true;
         if (pad.just.x || pad.just.b || pad.just.rb || pad.just.rt) attackJust = true;
       }
       return { left, right, down, downJust, jumpHeld, jumpJust, attackHeld, attackJust };

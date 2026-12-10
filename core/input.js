@@ -57,6 +57,10 @@
       touchPressed: {},
       connectedPads: [],
       padStates: [null, null],
+      primaryPadKey: null,
+      p2PadKey: null,
+      everActiveKeys: new Set(),
+      lastActiveTs: new Map(),
       prevPadSnapshots: new Map(), // keyed by pad.index so dynamic reorder never misfires
       independentFrames: new Map(), // proves a 2nd gamepad slot is truly a separate physical controller
       suppressedMirrors: 0,
@@ -65,6 +69,22 @@
       onGamepadChange: options.onGamepadChange || null,
       onTouchAction: options.onTouchAction || null,
     };
+
+    const Storage = global.XmasStorage;
+    const PREF_PAD_KEY = 'preferred_pad_id';
+    function getPreferredPadId() {
+      try {
+        if (Storage && typeof Storage.getJSON === 'function') return Storage.getJSON(PREF_PAD_KEY, null);
+        return global.sessionStorage ? global.sessionStorage.getItem('xmas_' + PREF_PAD_KEY) : null;
+      } catch (_) { return null; }
+    }
+    function setPreferredPadId(id) {
+      if (!id) return;
+      try {
+        if (Storage && typeof Storage.setJSON === 'function') Storage.setJSON(PREF_PAD_KEY, id);
+        else if (global.sessionStorage) global.sessionStorage.setItem('xmas_' + PREF_PAD_KEY, id);
+      } catch (_) {}
+    }
 
     mgr.clearAll = function () {
       mgr.keysDown.clear();
@@ -88,7 +108,8 @@
       }
     };
 
-    // Deduplicates Steam Input / Windows dual virtual+raw gamepad nodes (Steam Deck, Xbox, PlayStation, Switch)
+    // Collects all real connected gamepads without ever dropping an external Xbox/PS/Switch pad
+    // just because Steam Deck's built-in virtual pad is also present!
     mgr.getConnectedGamepads = function () {
       const raw = global.navigator && global.navigator.getGamepads ? global.navigator.getGamepads() : [];
       const all = [];
@@ -101,16 +122,12 @@
         }
       }
 
-      // Steam Input / XInput often exposes BOTH a virtual X360/XInput pad AND a raw HID pad
-      // (Valve 28de, Xbox Wireless 045e, DualSense 054c, Switch Pro 057e) for ONE physical controller!
-      const isVirtualXInput = (id) => /x-?box\s*360|steam\s*virtual|xinput/i.test(id || '');
-      const isRawHardwareNode = (id) =>
-        /28de|valve|steam\s*deck|neptune|lizard|xbox\s*(one|wireless|series)|045e|054c|dualsense|dualshock|057e|pro\s*controller/i.test(id || '');
+      // Only filter non-standard raw Valve Lizard/Neptune hardware nodes when a standard Steam Virtual pad exists
+      const hasStandardVirtual = all.some((p) => p.mapping === 'standard' && /x-?box\s*360|steam\s*virtual|xinput/i.test(p.id || ''));
+      const isValveNonStandardRaw = (p) =>
+        p.mapping !== 'standard' && /28de|valve|steam\s*deck|neptune|lizard/i.test(p.id || '');
 
-      const virtualPads = all.filter((p) => isVirtualXInput(p.id));
-      const filtered = virtualPads.length > 0
-        ? all.filter((p) => isVirtualXInput(p.id) || !isRawHardwareNode(p.id))
-        : all;
+      const filtered = hasStandardVirtual ? all.filter((p) => !isValveNonStandardRaw(p)) : all;
 
       // Prefer standard-mapped controllers first, then stable index order
       filtered.sort((a, b) => {
@@ -131,74 +148,116 @@
         if (typeof mgr.onGamepadChange === 'function') mgr.onGamepadChange(true, pads.length);
       } else if (!hasPad && !mgr.isDeckMode && mgr.gamepadActive) {
         mgr.gamepadActive = false;
+        mgr.primaryPadKey = null;
+        mgr.p2PadKey = null;
+        mgr.everActiveKeys.clear();
+        mgr.lastActiveTs.clear();
         mgr.independentFrames.clear();
         mgr.prevPadSnapshots.clear();
         if (typeof mgr.onGamepadChange === 'function') mgr.onGamepadChange(false, 0);
       }
 
-      // Build Slot 0 (Primary Controller — always active)
-      const pad0 = pads[0] || null;
-      let snap0 = null;
-      if (pad0) {
-        snap0 = snapshotPad(pad0);
-        const key0 = pad0.index !== undefined ? pad0.index : 0;
-        const prev0 = mgr.prevPadSnapshots.get(key0) || {};
-        const just0 = {};
-        let anyJust0 = false;
-        Object.keys(snap0).forEach((k) => {
-          just0[k] = snap0[k] && !prev0[k];
-          if (just0[k]) anyJust0 = true;
-        });
-        if (anyJust0 && Audio) Audio.unlock();
-        if (hasAnyInput(snap0)) mgr.lastPad0ActiveTs = Date.now();
-        mgr.padStates[0] = { curr: snap0, just: just0 };
-        mgr.prevPadSnapshots.set(key0, snap0);
-      } else {
+      if (!hasPad) {
         mgr.padStates[0] = null;
+        mgr.padStates[1] = null;
+        return mgr.padStates;
       }
 
-      // Build Slot 1 (Second Player Controller) WITH dynamic mirror suppression!
-      // Any duplicate slot that only mirrors Slot 0's exact state on the same frames is muted
-      // until it proves itself to be a genuinely independent physical controller.
-      let foundP2 = null;
-      for (let i = 1; i < pads.length; i++) {
+      const now = Date.now();
+      const entries = [];
+      const byKey = new Map();
+      for (let i = 0; i < pads.length; i++) {
         const pad = pads[i];
-        const snap = snapshotPad(pad);
         const key = pad.index !== undefined ? pad.index : i;
-        const prev = mgr.prevPadSnapshots.get(key) || {};
+        const snap = snapshotPad(pad);
+        const prev = mgr.prevPadSnapshots.get(key) || snapshotPad({ buttons: [], axes: [] });
         const just = {};
         let anyJust = false;
         Object.keys(snap).forEach((k) => {
           just[k] = snap[k] && !prev[k];
           if (just[k]) anyJust = true;
         });
-        mgr.prevPadSnapshots.set(key, snap);
+        const active = hasAnyInput(snap);
+        const entry = { pad, key, snap, prev, just, anyJust, active };
+        entries.push(entry);
+        byKey.set(key, entry);
+      }
 
-        let ind = mgr.independentFrames.get(key) || 0;
-        if (snap0 && hasAnyInput(snap)) {
-          if (!statesEqual(snap, snap0)) {
-            ind++;
-            mgr.independentFrames.set(key, ind);
+      // Drop stale bindings if a controller disconnected
+      if (mgr.primaryPadKey !== null && !byKey.has(mgr.primaryPadKey)) mgr.primaryPadKey = null;
+      if (mgr.p2PadKey !== null && !byKey.has(mgr.p2PadKey)) mgr.p2PadKey = null;
+
+      // Pick initial primary controller: active pad first, else preferred controller from Hub/previous game, else pads[0]
+      if (mgr.primaryPadKey === null) {
+        const activeFirst = entries.find((e) => e.active);
+        const prefId = getPreferredPadId();
+        const prefMatch = prefId ? entries.find((e) => e.pad.id === prefId) : null;
+        mgr.primaryPadKey = (activeFirst || prefMatch || entries[0]).key;
+      }
+
+      // Smart Auto-Claim P1: if the current P1 controller (e.g. docked Steam Deck) has NEVER been touched
+      // or has been idle > 2s with no P2 bound, automatically hand P1 to whichever controller you actually press!
+      let p0Entry = byKey.get(mgr.primaryPadKey);
+      if (p0Entry && !p0Entry.active) {
+        const p0NeverTouched = !mgr.everActiveKeys.has(p0Entry.key);
+        const p0IdleLong = mgr.p2PadKey === null && (now - (mgr.lastActiveTs.get(p0Entry.key) || 0)) > 2000;
+        if (p0NeverTouched || p0IdleLong) {
+          const activeOther = entries.find((e) => e.key !== p0Entry.key && e.key !== mgr.p2PadKey && e.active);
+          if (activeOther) {
+            mgr.primaryPadKey = activeOther.key;
+            p0Entry = activeOther;
           }
         }
+      }
 
-        // If this slot is actively mirroring Slot 0 and hasn't proven independence yet, suppress it!
-        const isMirroring = snap0 && hasAnyInput(snap) && statesEqual(snap, snap0) && ind < 2;
-        if (isMirroring) {
-          mgr.suppressedMirrors++;
+      // Publish Slot 0 (Primary P1 Controller)
+      const snap0 = p0Entry.snap;
+      const prev0 = p0Entry.prev;
+      if (p0Entry.anyJust && Audio) Audio.unlock();
+      if (p0Entry.active) {
+        mgr.everActiveKeys.add(p0Entry.key);
+        mgr.lastActiveTs.set(p0Entry.key, now);
+        mgr.lastPad0ActiveTs = now;
+        setPreferredPadId(p0Entry.pad.id);
+      }
+      mgr.padStates[0] = { curr: snap0, just: p0Entry.just };
+
+      // Publish Slot 1 (Second Player Controller) with frame-accurate + 1-frame-staggered mirror suppression!
+      let foundP2 = null;
+      for (const e of entries) {
+        if (e.key === p0Entry.key) continue;
+        const mirrorsP0 = statesEqual(e.snap, snap0) || statesEqual(e.snap, prev0) || statesEqual(e.prev, snap0);
+        let ind = mgr.independentFrames.get(e.key) || 0;
+        if (e.active) {
+          if (mirrorsP0) {
+            if (ind < 3) {
+              mgr.suppressedMirrors++;
+              continue;
+            }
+          } else {
+            ind++;
+            mgr.independentFrames.set(e.key, ind);
+            mgr.everActiveKeys.add(e.key);
+            mgr.lastActiveTs.set(e.key, now);
+          }
+        } else if (ind < 1 && e.key !== mgr.p2PadKey) {
           continue;
         }
 
-        // Require at least 1 independent differing input before exposing as P2 when mirroring could occur
-        if (ind < 1 && snap0 && statesEqual(snap, snap0)) {
-          continue;
+        if (ind < 1 && e.key !== mgr.p2PadKey) continue;
+        if (ind >= 2 || (e.just.start && !mirrorsP0)) {
+          mgr.p2PadKey = e.key;
         }
-
-        if (anyJust && Audio) Audio.unlock();
-        foundP2 = { curr: snap, just };
+        if (e.anyJust && Audio) Audio.unlock();
+        foundP2 = { curr: e.snap, just: e.just };
         break;
       }
       mgr.padStates[1] = foundP2;
+
+      // Save snapshots for next frame's edge detection
+      for (const e of entries) {
+        mgr.prevPadSnapshots.set(e.key, e.snap);
+      }
 
       return mgr.padStates;
     };
@@ -222,7 +281,8 @@
     };
 
     mgr.rumble = function (slot = 0, durationMs = 70, weak = 0.35, strong = 0.25) {
-      const pad = mgr.connectedPads[slot] || mgr.connectedPads[0];
+      const targetKey = slot === 0 ? mgr.primaryPadKey : mgr.p2PadKey;
+      const pad = mgr.connectedPads.find((p) => (p.index !== undefined ? p.index : 0) === targetKey) || mgr.connectedPads[slot] || mgr.connectedPads[0];
       if (!pad || !pad.vibrationActuator) return;
       try {
         if (typeof pad.vibrationActuator.playEffect === 'function') {
@@ -268,6 +328,10 @@
       const pads = mgr.getConnectedGamepads();
       if (pads.length === 0 && !mgr.isDeckMode && mgr.gamepadActive) {
         mgr.gamepadActive = false;
+        mgr.primaryPadKey = null;
+        mgr.p2PadKey = null;
+        mgr.everActiveKeys.clear();
+        mgr.lastActiveTs.clear();
         mgr.independentFrames.clear();
         mgr.prevPadSnapshots.clear();
         if (typeof mgr.onGamepadChange === 'function') mgr.onGamepadChange(false, 0);

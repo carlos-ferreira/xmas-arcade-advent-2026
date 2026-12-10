@@ -483,7 +483,7 @@
     // ===== 9. 3D FLOATING POWER-UP ORBS =====
     function createPowerup(type) {
       const g = new THREE.Group();
-      const haloMat = type === 'magnet' ? mat.glowRed : type === 'jetpack' ? mat.orange : type === 'boots' ? mat.glowGreen : type === 'double' ? mat.glowGold : mat.iceCyan;
+      const haloMat = type === 'magnet' ? mat.glowRed : type === 'jetpack' ? mat.orange : type === 'boots' ? mat.glowGreen : type === 'double' ? mat.glowGold : type === 'heal' ? mat.glowRed : mat.iceCyan;
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.07, 8, 18), haloMat);
       g.add(ring);
       if (type === 'magnet') {
@@ -502,6 +502,13 @@
       } else if (type === 'double') {
         const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), mat.glowGold);
         g.add(s);
+      } else if (type === 'heal') {
+        // Warm Cocoa Heart Heal!
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.44, 12), mat.red);
+        g.add(cup);
+        const cream = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), mat.white);
+        cream.position.y = 0.24;
+        g.add(cream);
       } else {
         const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.44), mat.iceCyan);
         g.add(sh);

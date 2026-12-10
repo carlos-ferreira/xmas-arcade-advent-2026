@@ -110,7 +110,7 @@
       this.bestDist = Storage.getJSON('sleigh_surfers_3d_best_dist', 0) || 0;
       this.newHighScore = false;
 
-      this.speed = 25;
+      this.speed = 18.5;
       this.distance = 0;
       this.score = 0;
       this.cookies = 0;
@@ -476,6 +476,7 @@
         badgeColor: idx === 0 ? '#ff4d5a' : '#4da6ff',
         rig,
         lane: startLane,
+        prevLane: startLane,
         laneX: startLane,
         tilt: 0,
         elev: 0,
@@ -483,11 +484,11 @@
         onSurface: true,
         jumpBuffer: 0,
         duckTimer: 0,
-        invuln: 1.5,
+        invuln: 2.0,
         hearts: 3,
         maxHearts: 3,
         alive: true,
-        shieldCharges: 2,
+        shieldCharges: 3,
         shieldTimer: 0,
         magnetTimer: 0,
         bootsTimer: 0,
@@ -499,15 +500,15 @@
     startRun() {
       this.clearDynamicWorld();
       this.state = 'playing';
-      this.speed = 25;
+      this.speed = 18.5;
       this.distance = 0;
       this.score = 0;
       this.cookies = 0;
       this.doubleTimer = 0;
       this.newHighScore = false;
-      this.yetiClose = 0.72;
+      this.yetiClose = 0.55;
       this.waveCount = 0;
-      this.nextWaveZ = -48;
+      this.nextWaveZ = -58;
 
       this.players = [this.makePlayer(0)];
       if (this.numPlayers === 2) this.players.push(this.makePlayer(1));
@@ -579,66 +580,85 @@
       const lanes = [-1, 0, 1];
       const safeLane = lanes[Math.floor(Math.random() * 3)];
       const otherLanes = lanes.filter((l) => l !== safeLane);
+      const warmup = this.waveCount <= 3 || this.distance < 160;
+      const allowMoving = this.distance > 340;
       const roll = Math.random();
 
-      if (roll < 0.36) {
+      if (warmup) {
+        // Friendly, legible warmup waves with wide-open sightlines & inviting ramps!
+        if (this.waveCount % 2 === 1) {
+          this.addObstacle('train', otherLanes[0], z, { moving: false });
+          this.addObstacle('ramp', otherLanes[0], z + TRAIN_LEN / 2 + RAMP_LEN / 2);
+          for (let c = 0; c < 5; c++) this.addCoin(otherLanes[0], z + 5 - c * 2.8, TRAIN_ROOF_Y + 0.9);
+          for (let c = 0; c < 5; c++) this.addCoin(safeLane, z + 6 - c * 3.0, 0.9);
+          this.nextWaveZ -= 38;
+        } else {
+          this.addObstacle(this.waveCount === 2 ? 'hurdle' : 'arch', otherLanes[0], z);
+          for (let c = 0; c < 5; c++) this.addCoin(safeLane, z + 5 - c * 2.8, 0.9);
+          this.nextWaveZ -= 32;
+        }
+      } else if (roll < 0.36) {
         // Express Train + Yellow Ramp combo!
         const tLane = otherLanes[0];
-        const hasRamp = Math.random() < 0.75;
-        const moving = !hasRamp && this.distance > 120 && Math.random() < 0.45;
+        const hasRamp = Math.random() < 0.8;
+        const moving = !hasRamp && allowMoving && Math.random() < 0.38;
         this.addObstacle('train', tLane, z, { moving });
         if (hasRamp) {
           this.addObstacle('ramp', tLane, z + TRAIN_LEN / 2 + RAMP_LEN / 2);
           for (let c = 0; c < 5; c++) this.addCoin(tLane, z + 5 - c * 2.8, TRAIN_ROOF_Y + 0.9);
         }
         const sLane = otherLanes[1];
-        this.addObstacle(Math.random() < 0.5 ? 'hurdle' : 'arch', sLane, z + 1);
+        this.addObstacle(Math.random() < 0.5 ? 'hurdle' : 'arch', sLane, z + 2);
         for (let c = 0; c < 5; c++) this.addCoin(safeLane, z + 6 - c * 3.0, 0.9);
-        this.nextWaveZ -= 28;
+        this.nextWaveZ -= 37;
       } else if (roll < 0.66) {
-        // Jump Hurdles & Duck Garland Arches!
+        // Jump Hurdles & Duck Garland Arches (always keeps a clear lane early!)
         otherLanes.forEach((ln, i) => {
           this.addObstacle((i + this.waveCount) % 2 === 0 ? 'arch' : 'hurdle', ln, z - i * 4);
         });
-        if (Math.random() < 0.55) {
+        if (this.distance > 280 && Math.random() < 0.45) {
           this.addObstacle('hurdle', safeLane, z);
           [-5.5, -2.7, 0, 2.7, 5.5].forEach((dz, i) => {
-            this.addCoin(safeLane, z + dz, [1.0, 2.2, 2.9, 2.2, 1.0][i]);
+            this.addCoin(safeLane, z + dz, [1.0, 2.2, 3.0, 2.2, 1.0][i]);
           });
         } else {
-          for (let c = 0; c < 4; c++) this.addCoin(safeLane, z + 4 - c * 2.8, 0.9);
+          for (let c = 0; c < 5; c++) this.addCoin(safeLane, z + 5 - c * 2.8, 0.9);
         }
-        this.nextWaveZ -= 21;
+        this.nextWaveZ -= 31;
       } else if (roll < 0.86) {
-        // Double Train Canyon (weave the open lane OR surf the roof!)
+        // Double Train Canyon (always has a glowing ramp + open weave lane!)
         otherLanes.forEach((ln, idx) => {
           const hasRamp = idx === 0;
-          this.addObstacle('train', ln, z, { moving: !hasRamp && this.distance > 180 && Math.random() < 0.45 });
+          this.addObstacle('train', ln, z, { moving: !hasRamp && allowMoving && Math.random() < 0.35 });
           if (hasRamp) {
             this.addObstacle('ramp', ln, z + TRAIN_LEN / 2 + RAMP_LEN / 2);
             for (let c = 0; c < 5; c++) this.addCoin(ln, z + 5 - c * 2.8, TRAIN_ROOF_Y + 0.9);
           }
         });
         for (let c = 0; c < 5; c++) this.addCoin(safeLane, z + 6 - c * 3.0, 0.9);
-        this.nextWaveZ -= 29;
+        this.nextWaveZ -= 39;
       } else {
-        // Snowman Slalom + Arch!
+        // Snowman Slalom (wide open weave lane!)
         this.addObstacle('snowman', otherLanes[0], z + 3);
-        this.addObstacle('arch', safeLane, z);
+        if (this.distance > 320) this.addObstacle('arch', safeLane, z);
         this.addObstacle('snowman', otherLanes[1], z - 4);
-        for (let c = 0; c < 4; c++) this.addCoin(safeLane, z + 5 - c * 2.8, 0.9);
-        this.nextWaveZ -= 22;
+        for (let c = 0; c < 5; c++) this.addCoin(safeLane, z + 5 - c * 2.8, 0.9);
+        this.nextWaveZ -= 32;
       }
 
-      if (this.waveCount % 3 === 0) {
-        const types = ['magnet', 'jetpack', 'boots', 'double', 'shield'];
-        this.addPowerup(types[Math.floor(Math.random() * types.length)], safeLane, z - 10, 1.2);
+      if (this.waveCount % 2 === 0) {
+        const needsHeal = this.players.some((p) => p.alive && p.hearts < p.maxHearts);
+        const types = needsHeal
+          ? ['heal', 'magnet', 'jetpack', 'boots', 'double', 'shield']
+          : ['magnet', 'jetpack', 'boots', 'double', 'shield'];
+        this.addPowerup(types[Math.floor(Math.random() * types.length)], safeLane, z - 12, 1.2);
       }
     }
 
     shiftLane(p, dir) {
       const next = clamp(p.lane + dir, -1, 1);
       if (next !== p.lane) {
+        p.prevLane = p.lane;
         p.lane = next;
         p.tilt = dir * 1.0;
         Audio.sfx.select();
@@ -647,17 +667,17 @@
     }
 
     triggerJump(p) {
-      p.jumpBuffer = 0.13;
+      p.jumpBuffer = 0.16;
     }
 
     triggerDuckOrSlam(p) {
       if (p.jetpackTimer > 0) return;
       if (!p.onSurface && p.elev > 0.35) {
         p.vy = -34;
-        p.duckTimer = 0.45;
+        p.duckTimer = 0.65;
         Audio.sfx.toss();
       } else {
-        p.duckTimer = 0.6;
+        p.duckTimer = 0.82;
         Audio.sfx.hide();
       }
     }
@@ -754,7 +774,7 @@
 
       if (this.doubleTimer > 0) this.doubleTimer = Math.max(0, this.doubleTimer - dt);
       const anyJetpack = this.players.some((p) => p.alive && p.jetpackTimer > 0);
-      const baseSpd = Math.min(50, 25 + this.distance * 0.019);
+      const baseSpd = Math.min(40, 18.5 + this.distance * 0.011);
       this.speed = baseSpd * (anyJetpack ? 1.48 : 1);
 
       const dz = this.speed * dt;
@@ -770,7 +790,7 @@
       while (this.nextWaveZ > SPAWN_Z - 30) this.spawnWave();
 
       for (const ob of this.obstacles) {
-        ob.z += dz + (ob.moving ? 11 * dt : 0);
+        ob.z += dz + (ob.moving ? 8.5 * dt : 0);
         ob.mesh.position.z = ob.z;
       }
       for (const c of this.coins) {
@@ -864,7 +884,7 @@
       if (inp.duckJust) this.triggerDuckOrSlam(p);
       if (inp.shieldJust) this.activateSleighShield(p);
 
-      p.laneX += (p.lane - p.laneX) * Math.min(1, dt * 16);
+      p.laneX += (p.lane - p.laneX) * Math.min(1, dt * 20);
       p.tilt *= Math.pow(0.008, dt);
       if (p.jumpBuffer > 0) p.jumpBuffer = Math.max(0, p.jumpBuffer - dt);
 
@@ -879,7 +899,7 @@
         }
       } else {
         if (p.jumpBuffer > 0 && p.onSurface) {
-          p.vy = p.bootsTimer > 0 ? 20.5 : 15.2;
+          p.vy = p.bootsTimer > 0 ? 21.0 : 16.4;
           p.onSurface = false;
           p.jumpBuffer = 0;
           p.duckTimer = 0;
@@ -889,7 +909,7 @@
         }
 
         const prevElev = p.elev;
-        p.vy -= 42 * dt;
+        p.vy -= 38 * dt;
         p.elev += p.vy * dt;
 
         const nextSurface = this.getSurfaceHeightUnder(p.laneX, Math.max(prevElev, p.elev));
@@ -933,7 +953,7 @@
           c.taken = true;
           this.cookies++;
           this.score += 25 * mult;
-          if (this.cookies % 30 === 0) {
+          if (this.cookies % 20 === 0) {
             p.shieldCharges = Math.min(5, p.shieldCharges + 1);
             this.addPopup('+1 MAGIC SLEIGH!', '#6be6ff');
           }
@@ -951,23 +971,38 @@
         }
       }
 
-      // 3D Obstacle Collisions!
+      // 3D Obstacle Collisions (forgiving Subway Surfers hitboxes + train side-scrape bounce!)
       if (p.jetpackTimer > 0) return;
       for (const ob of this.obstacles) {
         if (ob.smashed || ob.type === 'ramp') continue;
-        if (Math.abs(ob.lane - p.laneX) > 0.4) continue;
+        if (Math.abs(ob.lane - p.laneX) > 0.34) continue;
         const half = ob.len / 2;
-        if (0 < ob.z - half - 0.85 || 0 > ob.z + half + 0.85) continue;
+        if (0 < ob.z - half - 0.45 || 0 > ob.z + half + 0.45) continue;
 
         let hit = false;
         if (ob.type === 'hurdle') {
-          if (p.elev < ob.height - 0.3) hit = true;
+          if (p.elev < ob.height - 0.45) hit = true;
         } else if (ob.type === 'arch') {
-          if (p.duckTimer <= 0 && p.elev < 3.0) hit = true;
+          if (p.duckTimer <= 0 && p.elev < 2.85) hit = true;
         } else if (ob.type === 'snowman') {
-          if (p.elev < ob.height - 0.35) hit = true;
+          if (p.elev < ob.height - 0.5) hit = true;
         } else if (ob.type === 'train') {
-          if (p.elev < TRAIN_ROOF_Y - 0.55) hit = true;
+          if (p.elev < TRAIN_ROOF_Y - 0.65) {
+            // Classic Subway Surfers forgiveness: switching sideways into the SIDE of a train bounces you back without losing a heart!
+            const sideSwipe = p.prevLane !== ob.lane && 0 < ob.z + half - 1.1 && 0 > ob.z - half + 0.6;
+            if (sideSwipe && p.shieldTimer <= 0) {
+              p.lane = p.prevLane;
+              p.tilt = (p.lane - ob.lane) * 1.1;
+              p.invuln = Math.max(p.invuln, 0.65);
+              this.yetiClose = Math.min(0.95, this.yetiClose + 0.3);
+              Audio.sfx.ballBounce();
+              this.triggerShake(0.14, 0.22);
+              this.spawnBurst3D(p.laneX * LANE_SPACING, p.elev + 1.0, 0, 0xffe46b, 8);
+              this.addPopup('SIDE SCRAPE!', '#ffd13b');
+              break;
+            }
+            hit = true;
+          }
         }
 
         if (hit) {
@@ -1013,6 +1048,13 @@
         this.doubleTimer = 10.0;
         this.spawnBurst3D(x, p.elev + 1, 0, 0xffd13b, 14);
         this.addPopup('2X SCORE STAR!', '#ffd13b');
+      } else if (type === 'heal') {
+        this.players.forEach((pl) => {
+          if (pl.alive) pl.hearts = Math.min(pl.maxHearts, pl.hearts + 1);
+        });
+        Audio.sfx.exfilReady();
+        this.spawnBurst3D(x, p.elev + 1, 0, 0xff4d5a, 16);
+        this.addPopup('HOT COCOA +1 ♥!', '#ff4d5a');
       } else {
         p.shieldCharges = Math.min(5, p.shieldCharges + 1);
         this.activateSleighShield(p);
@@ -1022,7 +1064,7 @@
     hurtPlayer(p) {
       if (p.invuln > 0 || !p.alive) return;
       p.hearts--;
-      p.invuln = 1.9;
+      p.invuln = 2.3;
       this.yetiClose = Math.min(1, this.yetiClose + 0.55);
       Audio.sfx.hurt();
       this.triggerShake(0.24, 0.36);

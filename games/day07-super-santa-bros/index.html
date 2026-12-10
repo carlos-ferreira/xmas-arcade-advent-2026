@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DAY 07: SUPER SANTA BROS. — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%233b8be8'/%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23ffbf24' stroke='%239e4c06' stroke-width='1.5'/%3E%3Ctext x='8' y='11.5' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='9' fill='%23ffffff'%3E%3F%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../vendor/three.min.js"></script>
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="models.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'super-santa-bros',
+      title: 'SUPER SANTA BROS.',
+      subtitle: 'DAY 07 &bull; 2.5D WEBGL HOLIDAY PLATFORMER &bull; 1P / 2P CO-OP',
+      themeClass: 'theme-3d',
+      qualityBtnLabel: 'GFX',
+      touchPrimary: { action: 'attack', label: 'FIRE', sub: 'RUN / TWIRL' },
+      touchJump: { action: 'jump', label: 'JUMP', sub: 'HOLD HIGH' },
+      touchPills: [{ action: 'pound', label: 'GROUND POUND &#9660;' }],
+      mobileTip: 'Hold FIRE to sprint &amp; throw Peppermint Fireballs! Tap GROUND POUND in mid-air to smash bricks &amp; crush bosses!',
+      deckStrip: [
+        ['STICK / D-PAD', 'Run &amp; Crouch'],
+        ['A / UP', 'Jump (Hold Higher)'],
+        ['X / B / RT', 'Sprint / Fireball / Spin-Twirl'],
+        ['DOWN IN AIR', 'Ground Pound (2X Boss DMG)'],
+        ['MENU', 'Pause'],
+        ['2P PAD', 'Press Start to Join'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Santa Controls',
+          lines: [
+            'Run: <kbd>A</kbd> / <kbd>D</kbd> <em>(Solo also supports Arrows)</em>',
+            'Jump: <kbd>W</kbd> or <kbd>Space</kbd> &bull; Ground Pound (in air): <kbd>S</kbd>',
+            'Sprint / Fireball / Mid-Air Twirl: <kbd>F</kbd>, <kbd>X</kbd>, or <kbd>Shift</kbd>',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Elf Bro Co-op (Bubble Respawn!)',
+          lines: [
+            'Run: <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> &bull; Jump: <kbd>&uarr;</kbd> or <kbd>R-Shift</kbd>',
+            'Ground Pound: <kbd>&darr;</kbd> &bull; Fireball / Sprint: <kbd>K</kbd> or <kbd>L</kbd>',
+            'Drop-in anytime with <kbd>K</kbd> or P2 <strong>Start</strong> &mdash; pop their Snow Bubble to revive!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'Super Santa Bros. Tricks!',
+          lines: [
+            'Headbutt <strong>? Gift Blocks</strong> for <strong>Big Santa</strong>, <strong>Peppermint Fire</strong>, <strong>Star Power</strong> &amp; <strong>1-UP</strong>!',
+            'Stomp <strong>Nutcracker Koopas</strong> into Shells, kick them into rows, and crush <strong>Mega Bosses</strong> at every stage checkpoint!',
+          ],
+        },
+      ],
+      createGame(canvas, shell) {
+        return new window.SuperSantaBrosGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

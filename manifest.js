@@ -58,6 +58,15 @@
       path: 'games/day06-sleigh-surfers-3d/index.html',
       players: '1-2P',
     },
+    7: {
+      id: 'super-santa-bros',
+      title: 'SUPER SANTA BROS.',
+      genre: '2.5D WEBGL PLATFORMER & BOSSES',
+      accent: '#ff9f43',
+      icon: 'SUPER SANTA',
+      path: 'games/day07-super-santa-bros/index.html',
+      players: '1-2P',
+    },
   };
 
   const DAYS = [];

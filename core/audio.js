@@ -511,7 +511,7 @@
 
       // Warm low-pass filter on the BGM bus so chiptune stays cozy & never harsh!
       this.bgmGain = this.ctx.createGain();
-      this.bgmGain.gain.value = 0.22;
+      this.bgmGain.gain.value = 0.36;
       if (typeof this.ctx.createBiquadFilter === 'function') {
         this.bgmFilter = this.ctx.createBiquadFilter();
         this.bgmFilter.type = 'lowpass';

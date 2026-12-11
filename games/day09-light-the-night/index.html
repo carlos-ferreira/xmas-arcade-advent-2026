@@ -70,16 +70,16 @@
         },
       ],
       guide: {
-        goal: 'Start in a full holiday blackout with only Santa&rsquo;s Lantern — follow sparking cables to every broken breaker box, match the colored wires, and turn the Christmas lights permanently ON!',
+        goal: 'Explore the dark village by lantern light, gather Red Fuse Plugs, and solve 3 kinds of electrical puzzles at sparking breaker boxes to turn the Christmas lights permanently ON!',
         items: [
-          { icon: 'fuse', color: '#3dff72', name: 'Junction Boxes', desc: 'Press FIX nearby &amp; connect matching colored wires to light the whole zone forever!' },
-          { icon: 'star', color: '#ffe866', name: 'Santa&rsquo;s Lantern', desc: 'Aims where you face &amp; freezes Shadow Boos shyly in their tracks!' },
-          { icon: 'zap', color: '#6be6ff', name: 'Static Zap Dash', desc: 'Dash burst that stuns nearby Spark Gremlins for 2.8s!' },
-          { icon: 'fire', color: '#ff9f43', name: 'Lantern Battery Bulb', desc: 'Super-charges your lantern reach &amp; brightness for 11s!' },
-          { icon: 'cocoa', color: '#ff77a8', name: 'Hot Cocoa', desc: 'Heals +1 heart &amp; instantly refreshes your Zap Dash!' },
-          { icon: 'tree', color: '#ffd13b', name: 'Village Tree Finale', desc: 'Fix all circuits to light up the whole map &amp; trigger festive music!' },
+          { icon: 'fuse', color: '#ff4d5a', name: 'Red Fuse Plugs', desc: 'Collect loose plugs in the dark before you can open a breaker box!' },
+          { icon: 'qblock', color: '#3dff72', name: '3 Circuit Puzzles', desc: 'Match Wires, Rotate Circuit Pipes, or Repeat Flashing Breakers!' },
+          { icon: 'smoke', color: '#ff9f43', name: '15s Blown Fuse!', desc: '2 mistakes or timeout blows the box in smoke for 15s &amp; alerts monsters!' },
+          { icon: 'zap', color: '#6be6ff', name: 'Static Zap Dash', desc: 'Stuns Spark Gremlins, Stalkers &amp; knocks stolen Plugs off Red Imps!' },
+          { icon: 'star', color: '#ffe866', name: 'Lantern &amp; Batteries', desc: 'Shining your lantern freezes Shadow Boos; Batteries boost beam reach!' },
+          { icon: 'cocoa', color: '#ff77a8', name: 'Hot Cocoa &amp; Finale', desc: 'Heals +1 heart; fixing all boxes lights up the whole village forever!' },
         ],
-        controls: 'Move &amp; Aim Lantern &bull; FIX (Space / A / Tap): Open Box &amp; Match Wires &bull; ZAP (Shift / B / RB): Stun Dash!',
+        controls: 'Move &amp; Aim Lantern &bull; FIX (Space / A / Tap): Insert Plug &amp; Solve &bull; ZAP (Shift / B / RB): Stun Dash!',
       },
       createGame(canvas, shell) {
         return new window.LightTheNightGame(canvas, shell);

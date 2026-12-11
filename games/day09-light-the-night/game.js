@@ -34,36 +34,41 @@
     { id: 'cyan',  hex: '#6be6ff', label: 'CYAN', sym: '#' },
   ];
 
+  // Pipe bitmasks: N=1, E=2, S=4, W=8
+  const rotateMaskCW = (m) => ((m & 1) << 1) | ((m & 2) << 1) | ((m & 4) << 1) | ((m & 8) >> 3);
+
   const STAGES = [
     {
       name: 'SANTA FRONT YARD',
-      boxes: 3, wireCount: 3, gremlins: 2, boos: 1,
+      boxes: 3, wireCount: 3, gremlins: 2, boos: 1, imps: 1, stalkers: 1,
       floorA: '#1c2c47', floorB: '#223557',
       wallMain: '#1b7a3d', wallTop: '#2db55b', wallSnow: '#f7fbff', wallDark: '#0b2e17',
       winBgm: 'jingleArcade',
     },
     {
       name: 'TOY WORKSHOP FLOOR',
-      boxes: 4, wireCount: 3, gremlins: 2, boos: 2,
+      boxes: 4, wireCount: 3, gremlins: 2, boos: 1, imps: 1, stalkers: 2,
       floorA: '#2a1e18', floorB: '#34251d',
       wallMain: '#8f532a', wallTop: '#bd723e', wallSnow: '#ffd13b', wallDark: '#42210d',
       winBgm: 'rooftopDash',
     },
     {
       name: 'CANDY CANE SQUARE',
-      boxes: 5, wireCount: 4, gremlins: 3, boos: 2,
+      boxes: 5, wireCount: 4, gremlins: 3, boos: 2, imps: 2, stalkers: 2,
       floorA: '#172742', floorB: '#1d3152',
       wallMain: '#a62932', wallTop: '#d6404b', wallSnow: '#fff6e8', wallDark: '#470c11',
       winBgm: 'jingleArcade',
     },
     {
       name: 'NORTH POLE MANOR',
-      boxes: 6, wireCount: 4, gremlins: 3, boos: 3,
+      boxes: 6, wireCount: 4, gremlins: 3, boos: 2, imps: 2, stalkers: 3,
       floorA: '#221933', floorB: '#2b2040',
       wallMain: '#3263a8', wallTop: '#5694e0', wallSnow: '#eef8ff', wallDark: '#122847',
       winBgm: 'rooftopDash',
     },
   ];
+
+  const PUZZLE_KINDS = ['wires', 'pipes', 'sequence'];
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const padScore = (n) => String(Math.max(0, Math.floor(n))).padStart(6, '0');
@@ -129,6 +134,8 @@
 
       this.stage = 1;
       this.score = 0;
+      this.plugs = 0;
+      this.plugHintTimer = 0;
       this.allLit = false;
       this.darkAlpha = 0.94;
       this.stageClearTimer = 0;
@@ -141,10 +148,12 @@
       this.players = [];
       this.boxes = [];
       this.enemies = [];
+      this.enemyBolts = [];
       this.pickups = [];
+      this.smokePuffs = [];
       this.particles = [];
       this.popups = [];
-      this.puzzle = null; // active wire switchboard mini-game!
+      this.puzzle = null;
       this.snowflakes = Array.from({ length: 40 }, () => ({
         x: Math.random() * W,
         y: Math.random() * H,
@@ -193,7 +202,7 @@
       return this.grid[ty][tx] === 1;
     }
 
-    buildLevelGrid(stageNum) {
+    buildLevelGrid() {
       const g = Array.from({ length: ROWS }, () => Array(COLS).fill(1));
       const startX = 13, startY = 11;
       g[startY][startX] = 0;
@@ -215,14 +224,14 @@
         }
       }
 
-      // Open Central Village Plaza around the Giant Christmas Tree (12..16, 6..8) + Bottom Porch (13..15, 11)!
+      // Open Central Village Plaza around the Giant Christmas Tree + Bottom Porch!
       for (let ty = 6; ty <= 8; ty++) {
         for (let tx = 12; tx <= 16; tx++) g[ty][tx] = 0;
       }
       g[9][14] = 0; g[10][14] = 0;
       g[11][13] = 0; g[11][14] = 0; g[11][15] = 0;
 
-      // Braid generously (~80%) so exploring in the dark feels cozy and fluid, never cramped!
+      // Braid generously (~80%) so navigating in the dark feels fluid & fun!
       for (let ty = 1; ty < ROWS - 1; ty += 2) {
         for (let tx = 1; tx < COLS - 1; tx += 2) {
           const openDirs = DIRS.filter((d) => g[ty + d.dy][tx + d.dx] === 0);
@@ -238,7 +247,6 @@
           }
         }
       }
-      // Extra open rooms & cross-corridors
       for (let i = 0; i < 18; i++) {
         const tx = 2 + Math.floor(Math.random() * (COLS - 4));
         const ty = 2 + Math.floor(Math.random() * (ROWS - 4));
@@ -276,20 +284,22 @@
         pts.push({ tx: cur[0], ty: cur[1], x: tileCenterX(cur[0]), y: tileCenterY(cur[1]) });
         cur = parent[cur[1]][cur[0]];
       }
-      pts.reverse(); // from Center Tree -> Junction Box!
+      pts.reverse();
       return pts;
     }
 
     generateStage(stageNum, demoOnly = false) {
       this.stage = stageNum;
       this.stageSpec = STAGES[(stageNum - 1) % STAGES.length];
-      this.grid = this.buildLevelGrid(stageNum);
+      this.grid = this.buildLevelGrid();
       this.spawnTile = { tx: 14, ty: 11 };
       this.centerTreeTile = { tx: 14, ty: 7 };
       this.allLit = false;
-      this.darkAlpha = demoOnly ? 0.55 : 0.94; // Starts in FULL BLACKOUT!
+      this.darkAlpha = demoOnly ? 0.55 : 0.94;
       this.stageClearTimer = 0;
       this.puzzle = null;
+      this.plugs = 0;
+      this.plugHintTimer = 0;
 
       const bfsSpawn = this.computeBfs(this.spawnTile.tx, this.spawnTile.ty);
       const bfsCenter = this.computeBfs(this.centerTreeTile.tx, this.centerTreeTile.ty);
@@ -312,7 +322,7 @@
       const used = new Set(['14,11', '13,11', '15,11', '14,7']);
       const keyOf = (tx, ty) => `${tx},${ty}`;
 
-      // 1. Place Key Broken Electrical Junction Boxes spread cleanly across map sectors!
+      // 1. Place Broken Electrical Junction Boxes (rotating across all 3 puzzle types!)
       this.boxes = [];
       const boxCount = Math.min(6, this.stageSpec.boxes + Math.floor((stageNum - 1) / 4));
       const sectors = [
@@ -338,58 +348,60 @@
           x: tileCenterX(pick.tx),
           y: tileCenterY(pick.ty),
           fixed: false,
-          lightProg: 0, // animates 0 -> 1 cascading bulbs down the cable when fixed!
+          blownTimer: 0, // 15s smoking lockout when puzzle fails!
+          puzzleKind: PUZZLE_KINDS[(i + stageNum - 1) % PUZZLE_KINDS.length],
+          lightProg: 0,
           wireCount: Math.min(4, this.stageSpec.wireCount),
           cable,
           sparkPhase: Math.random() * 6,
         });
       }
 
-      // 2. Place Lantern Battery Bulbs & Hot Cocoa pickups in the dark!
+      // 2. Place Resident-Evil Style Fuse Plugs (+1 spare!) + Lantern Batteries & Hot Cocoa!
       this.pickups = [];
-      const freeCands = shuffle(walkable.filter((c) => c.d >= 4 && !used.has(keyOf(c.tx, c.ty))));
-      const addPickup = (type) => {
-        const sp = freeCands.find((c) => !used.has(keyOf(c.tx, c.ty)));
+      const freeCands = shuffle(walkable.filter((c) => c.d >= 3 && !used.has(keyOf(c.tx, c.ty))));
+      const addPickup = (type, minDist = 3) => {
+        const sp = freeCands.find((c) => c.d >= minDist && !used.has(keyOf(c.tx, c.ty)));
         if (!sp) return;
         used.add(keyOf(sp.tx, sp.ty));
         this.pickups.push({ type, tx: sp.tx, ty: sp.ty, x: tileCenterX(sp.tx), y: tileCenterY(sp.ty), taken: false });
       };
-      for (let i = 0; i < 3; i++) addPickup('battery');
-      addPickup('cocoa');
-      if (stageNum >= 2) addPickup('cocoa');
+      // Put 1 nearby welcoming Fuse Plug within ~4-6 tiles of spawn, plus rest across the dark map!
+      addPickup('plug', 3);
+      for (let i = 0; i < this.boxes.length; i++) addPickup('plug', 5);
+      for (let i = 0; i < 3; i++) addPickup('battery', 4);
+      addPickup('cocoa', 5);
+      if (stageNum >= 2) addPickup('cocoa', 7);
 
-      // 3. Spawn Spark Gremlins & Shadow Boos prowling the dark (well away from spawn!)
+      // 3. Spawn 4 Distinct Active Dark-Holiday Enemies!
       this.enemies = [];
-      const enSpots = shuffle(walkable.filter((c) => c.d >= 9 && !used.has(keyOf(c.tx, c.ty))));
-      const spdMult = 1 + Math.min(0.35, (stageNum - 1) * 0.06);
-      const totalGremlins = this.stageSpec.gremlins + Math.floor((stageNum - 1) / 4);
-      const totalBoos = this.stageSpec.boos;
-      let ei = 0;
-      for (let i = 0; i < totalGremlins; i++) {
-        const sp = enSpots[ei++ % enSpots.length] || { tx: 3, ty: 1 };
-        this.enemies.push({
-          type: 'gremlin',
-          x: tileCenterX(sp.tx), y: tileCenterY(sp.ty),
-          dirX: 1, dirY: 0, facing: 1,
-          speed: 44 * spdMult,
-          stunTimer: 0, shy: false, alive: true,
-          animTime: Math.random() * 5,
-        });
-      }
-      for (let i = 0; i < totalBoos; i++) {
-        const sp = enSpots[ei++ % enSpots.length] || { tx: 25, ty: 1 };
-        this.enemies.push({
-          type: 'boo',
-          x: tileCenterX(sp.tx), y: tileCenterY(sp.ty),
-          dirX: -1, dirY: 0, facing: -1,
-          speed: 32 * spdMult,
-          stunTimer: 0, shy: false, alive: true,
-          animTime: Math.random() * 5,
-        });
-      }
-
+      this.enemyBolts = [];
+      this.smokePuffs = [];
       this.particles = [];
       this.popups = [];
+
+      const enSpots = shuffle(walkable.filter((c) => c.d >= 9 && !used.has(keyOf(c.tx, c.ty))));
+      const spdMult = 1 + Math.min(0.35, (stageNum - 1) * 0.06);
+      let ei = 0;
+      const spawnEn = (type, baseSpeed) => {
+        const sp = enSpots[ei++ % enSpots.length] || { tx: 3, ty: 1 };
+        this.enemies.push({
+          type,
+          x: tileCenterX(sp.tx), y: tileCenterY(sp.ty),
+          dirX: 1, dirY: 0, facing: 1,
+          speed: baseSpeed * spdMult,
+          stunTimer: 0, shy: false, alive: true,
+          shootCd: 2.2 + Math.random() * 1.8,
+          alertTimer: 0, alertX: 0, alertY: 0,
+          carryingPlug: false,
+          animTime: Math.random() * 5,
+        });
+      };
+
+      for (let i = 0; i < this.stageSpec.gremlins; i++) spawnEn('gremlin', 48);
+      for (let i = 0; i < this.stageSpec.boos; i++) spawnEn('boo', 34);
+      for (let i = 0; i < this.stageSpec.imps; i++) spawnEn('imp', 52);
+      for (let i = 0; i < this.stageSpec.stalkers; i++) spawnEn('stalker', 46);
 
       // 4. Spawn / Reset Players
       if (demoOnly || this.players.length === 0) {
@@ -410,7 +422,7 @@
       }
 
       if (!demoOnly) {
-        this.showBanner(`STAGE ${stageNum}: ${this.stageSpec.name} - FIX ${this.boxes.length} LIGHT BOXES!`);
+        this.showBanner(`STAGE ${stageNum}: FIND FUSE PLUGS & FIX ${this.boxes.length} LIGHT BOXES!`);
       }
     }
 
@@ -440,7 +452,7 @@
       this.newHighScore = false;
       this.players = [];
       this.generateStage(1, false);
-      // Starts in FULL BLACKOUT with our Mario-Underground cave bass music!
+      // Starts in FULL BLACKOUT with Haunted Minor-Key Christmas Music!
       Audio.startBgm('blackout');
       this.notifyUI();
     }
@@ -460,42 +472,228 @@
 
     showBanner(text) {
       this.bannerText = text;
-      this.bannerTimer = 2.1;
+      this.bannerTimer = 2.2;
     }
 
-    // ===== COLOR-WIRE SWITCHBOARD MINI-GAME =====
-    openWirePuzzle(player, box) {
-      if (box.fixed || this.puzzle) return;
-      const count = box.wireCount;
-      const leftWires = WIRE_COLORS.slice(0, count).map((w) => w.id);
-      // Shuffle right side cleanly (guarantee at least 1 wire crosses so it's fun!)
-      const rightWires = leftWires.slice();
-      for (let i = rightWires.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const t = rightWires[i]; rightWires[i] = rightWires[j]; rightWires[j] = t;
+    ensureSparePlugAvailable() {
+      const unfixed = this.boxes.filter((b) => !b.fixed).length;
+      const onFloor = this.pickups.filter((pk) => !pk.taken && pk.type === 'plug').length;
+      const onImps = this.enemies.filter((e) => e.alive && e.carryingPlug).length;
+      if (this.plugs + onFloor + onImps >= unfixed) return;
+      const cands = [];
+      for (let ty = 1; ty < ROWS - 1; ty++) {
+        for (let tx = 1; tx < COLS - 1; tx++) {
+          if (this.grid[ty][tx] !== 0) continue;
+          if (this.boxes.some((b) => b.tx === tx && b.ty === ty)) continue;
+          if (this.pickups.some((pk) => !pk.taken && pk.tx === tx && pk.ty === ty)) continue;
+          cands.push({ tx, ty });
+        }
       }
-      if (rightWires.every((id, idx) => id === leftWires[idx])) {
-        const t = rightWires[0]; rightWires[0] = rightWires[1]; rightWires[1] = t;
+      if (cands.length > 0) {
+        const sp = cands[Math.floor(Math.random() * cands.length)];
+        this.pickups.push({ type: 'plug', tx: sp.tx, ty: sp.ty, x: tileCenterX(sp.tx), y: tileCenterY(sp.ty), taken: false });
+      }
+    }
+
+    alertEnemiesToNoise(nx, ny, radius = 260, duration = 7.5) {
+      for (const en of this.enemies) {
+        if (!en.alive || en.type === 'boo') continue;
+        if (Math.hypot(en.x - nx, en.y - ny) <= radius) {
+          en.alertX = nx;
+          en.alertY = ny;
+          en.alertTimer = Math.max(en.alertTimer, duration);
+          if (en.type === 'stalker') this.addPopup('HEARD YOU!', en.x, en.y - 12, '#ffd13b');
+        }
+      }
+    }
+
+    // ===== 3 CREATIVE ELECTRICAL PUZZLES + 15s BLOWN FUSE FAILURE! =====
+    buildPipePuzzleGrid() {
+      // Guaranteed valid path across 3x3 from (0,1) entering W(8) to (2,1) exiting E(2)!
+      const patterns = [
+        // Straight across middle
+        [
+          [6, 10, 12],
+          [10, 10, 10], // row 1: W-E, W-E, W-E
+          [3, 10, 9],
+        ],
+        // Up-over detour: (0,1) W-N(9) -> (0,0) S-E(6) -> (1,0) W-E(10) -> (2,0) W-S(12) -> (2,1) N-E(3)
+        [
+          [6, 10, 12],
+          [9, 10, 3],
+          [3, 10, 9],
+        ],
+        // Down-under detour: (0,1) W-S(12) -> (0,2) N-E(3) -> (1,2) W-E(10) -> (2,2) W-N(9) -> (2,1) S-E(6)
+        [
+          [6, 10, 12],
+          [12, 10, 6],
+          [3, 10, 9],
+        ],
+        // S-curve: (0,1) W-N(9) -> (0,0) S-E(6) -> (1,0) W-S(12) -> (1,1) N-S(5) -> (1,2) N-E(3) -> (2,2) W-N(9) -> (2,1) S-E(6)
+        [
+          [6, 12, 12],
+          [9, 5, 6],
+          [3, 3, 9],
+        ],
+      ];
+      const base = patterns[Math.floor(Math.random() * patterns.length)].map((row) => row.slice());
+      // Scramble 3-4 tiles cleanly so it's NOT already solved!
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const turns = (r === 1 && c === 1) ? 1 : (1 + Math.floor(Math.random() * 3));
+          for (let t = 0; t < turns; t++) base[r][c] = rotateMaskCW(base[r][c]);
+        }
+      }
+      if (this.evalPipeFlow(base).solved) {
+        base[1][0] = rotateMaskCW(base[1][0]);
+      }
+      return base;
+    }
+
+    evalPipeFlow(grid) {
+      const lit = Array.from({ length: 3 }, () => [false, false, false]);
+      if ((grid[1][0] & 8) === 0) return { lit, solved: false };
+      const q = [[0, 1]];
+      lit[1][0] = true;
+      let head = 0;
+      const stepDirs = [
+        { dx: 0, dy: -1, outBit: 1, inBit: 4 },
+        { dx: 1, dy: 0, outBit: 2, inBit: 8 },
+        { dx: 0, dy: 1, outBit: 4, inBit: 1 },
+        { dx: -1, dy: 0, outBit: 8, inBit: 2 },
+      ];
+      while (head < q.length) {
+        const [c, r] = q[head++];
+        const m = grid[r][c];
+        for (const d of stepDirs) {
+          if ((m & d.outBit) === 0) continue;
+          const nc = c + d.dx, nr = r + d.dy;
+          if (nc < 0 || nr < 0 || nc >= 3 || nr >= 3 || lit[nr][nc]) continue;
+          if ((grid[nr][nc] & d.inBit) !== 0) {
+            lit[nr][nc] = true;
+            q.push([nc, nr]);
+          }
+        }
+      }
+      const solved = lit[1][2] && ((grid[1][2] & 2) !== 0);
+      return { lit, solved };
+    }
+
+    openBoxPuzzle(player, box) {
+      if (box.fixed || this.puzzle) return;
+      if (box.blownTimer > 0) {
+        Audio.sfx.creak();
+        this.addPopup(`SMOKING! ${Math.ceil(box.blownTimer)}S`, box.x, box.y - 12, '#ff7b3b');
+        return;
+      }
+      if (this.plugs <= 0) {
+        Audio.sfx.creak();
+        this.plugHintTimer = 3.2;
+        this.addPopup('NEED A FUSE PLUG!', box.x, box.y - 12, '#ffd13b');
+        this.showBanner('FIND A RED FUSE PLUG IN THE DARK FIRST!');
+        return;
       }
 
-      this.puzzle = {
-        playerIdx: player.index,
-        box,
-        leftWires,
-        rightWires,
-        connected: new Set(),
-        activeLeftIdx: 0,
-        cursorRightIdx: 0,
-        elapsed: 0,
-        wrongFlash: 0,
-        navCd: 0,
-      };
+      const kind = box.puzzleKind;
+      if (kind === 'pipes') {
+        const pipeGrid = this.buildPipePuzzleGrid();
+        this.puzzle = {
+          kind: 'pipes',
+          playerIdx: player.index,
+          box,
+          grid: pipeGrid,
+          flow: this.evalPipeFlow(pipeGrid),
+          curC: 0, curR: 1,
+          strikes: 0, maxStrikes: 2,
+          timeLeft: 14.0, maxTime: 14.0,
+          wrongFlash: 0,
+        };
+      } else if (kind === 'sequence') {
+        const seqLen = this.stage >= 3 ? 4 : 3;
+        const seq = [];
+        for (let i = 0; i < seqLen; i++) seq.push(Math.floor(Math.random() * 4));
+        this.puzzle = {
+          kind: 'sequence',
+          playerIdx: player.index,
+          box,
+          seq,
+          stepIdx: 0,
+          showTimer: seqLen * 0.55 + 0.35,
+          showElapsed: 0,
+          lastShownIdx: -1,
+          curSwitch: 0,
+          strikes: 0, maxStrikes: 2,
+          timeLeft: 15.0, maxTime: 15.0,
+          wrongFlash: 0,
+        };
+      } else {
+        const count = box.wireCount;
+        const leftWires = WIRE_COLORS.slice(0, count).map((w) => w.id);
+        const rightWires = leftWires.slice();
+        for (let i = rightWires.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = rightWires[i]; rightWires[i] = rightWires[j]; rightWires[j] = t;
+        }
+        if (rightWires.every((id, idx) => id === leftWires[idx])) {
+          const t = rightWires[0]; rightWires[0] = rightWires[1]; rightWires[1] = t;
+        }
+        this.puzzle = {
+          kind: 'wires',
+          playerIdx: player.index,
+          box,
+          leftWires,
+          rightWires,
+          connected: new Set(),
+          activeLeftIdx: 0,
+          cursorRightIdx: 0,
+          strikes: 0, maxStrikes: 2,
+          timeLeft: 14.0, maxTime: 14.0,
+          wrongFlash: 0,
+        };
+      }
       Audio.sfx.select();
+    }
+
+    registerPuzzleStrike() {
+      const pz = this.puzzle;
+      if (!pz) return;
+      pz.strikes++;
+      pz.wrongFlash = 0.32;
+      Audio.sfx.creak();
+      if (pz.strikes >= pz.maxStrikes) {
+        this.blowJunctionBox(pz.box);
+      }
+    }
+
+    blowJunctionBox(box) {
+      this.puzzle = null;
+      box.blownTimer = 15.0; // 15-second smoking lockout!
+      this.plugs = Math.max(0, this.plugs - 1);
+      this.ensureSparePlugAvailable();
+      Audio.sfx.emp();
+      Audio.sfx.smoke();
+      this.triggerShake(0.32, 4.5);
+      this.input.rumble(0, 180, 0.8, 0.75);
+      this.spawnBurst(box.x, box.y, '#ff4d5a', 18);
+      this.spawnBurst(box.x, box.y, '#ffd13b', 14);
+      for (let i = 0; i < 10; i++) {
+        this.smokePuffs.push({
+          x: box.x + (Math.random() - 0.5) * 10,
+          y: box.y + (Math.random() - 0.5) * 6,
+          vy: -10 - Math.random() * 14,
+          r: 3 + Math.random() * 4,
+          life: 1.4 + Math.random() * 0.8,
+        });
+      }
+      this.addPopup('FUSE BLEW! 15S!', box.x, box.y - 12, '#ff4d5a');
+      this.showBanner('FUSE BOX BLEW! 15S SMOKE LOCKOUT - MONSTERS ALERTED!');
+      // Loud blast lures nearby Gremlins & Frost Stalkers right to the blown box!
+      this.alertEnemiesToNoise(box.x, box.y, 340, 10.0);
     }
 
     attemptWireConnect(leftIdx, rightIdx) {
       const pz = this.puzzle;
-      if (!pz) return;
+      if (!pz || pz.kind !== 'wires') return;
       const lId = pz.leftWires[leftIdx];
       const rId = pz.rightWires[rightIdx];
       if (pz.connected.has(lId)) return;
@@ -503,26 +701,52 @@
       if (lId === rId) {
         pz.connected.add(lId);
         Audio.sfx.enemyPop(pz.connected.size);
-        // Advance activeLeftIdx to next unfixed wire automatically!
         const nextIdx = pz.leftWires.findIndex((id) => !pz.connected.has(id));
-        if (nextIdx !== -1) {
-          pz.activeLeftIdx = nextIdx;
-        } else {
-          // ALL WIRES CONNECTED — LIGHTS PERMANENTLY ON IN THIS ZONE!!
-          this.completeBoxCircuit(pz.box, pz.elapsed);
+        if (nextIdx !== -1) pz.activeLeftIdx = nextIdx;
+        else {
+          this.completeBoxCircuit(pz.box, pz.maxTime - pz.timeLeft);
           this.puzzle = null;
         }
       } else {
-        pz.wrongFlash = 0.25;
-        Audio.sfx.creak();
+        this.registerPuzzleStrike();
+      }
+    }
+
+    rotatePipeTile(c, r) {
+      const pz = this.puzzle;
+      if (!pz || pz.kind !== 'pipes') return;
+      pz.grid[r][c] = rotateMaskCW(pz.grid[r][c]);
+      pz.flow = this.evalPipeFlow(pz.grid);
+      Audio.sfx.select();
+      if (pz.flow.solved) {
+        this.completeBoxCircuit(pz.box, pz.maxTime - pz.timeLeft);
+        this.puzzle = null;
+      }
+    }
+
+    flipBreakerSwitch(swIdx) {
+      const pz = this.puzzle;
+      if (!pz || pz.kind !== 'sequence' || pz.showTimer > 0) return;
+      if (pz.seq[pz.stepIdx] === swIdx) {
+        pz.stepIdx++;
+        Audio.sfx.enemyPop(pz.stepIdx);
+        if (pz.stepIdx >= pz.seq.length) {
+          this.completeBoxCircuit(pz.box, pz.maxTime - pz.timeLeft);
+          this.puzzle = null;
+        }
+      } else {
+        pz.stepIdx = 0;
+        this.registerPuzzleStrike();
       }
     }
 
     completeBoxCircuit(box, elapsedSec) {
       box.fixed = true;
+      box.blownTimer = 0;
       box.lightProg = 0.05;
-      const speedBonus = elapsedSec < 5.5 ? 300 : 100;
-      const pts = 350 + speedBonus;
+      this.plugs = Math.max(0, this.plugs - 1);
+      const speedBonus = elapsedSec < 6.0 ? 300 : 120;
+      const pts = 400 + speedBonus;
       this.score += pts;
       Audio.sfx.unlock();
       this.triggerShake(0.18, 2.5);
@@ -530,10 +754,14 @@
       this.spawnBurst(box.x, box.y, '#ffd13b', 12);
       this.addPopup(speedBonus >= 300 ? `FAST FIX! +${pts}` : `CIRCUIT FIXED +${pts}`, box.x, box.y - 12, '#3dff72');
 
-      // Permanent Christmas Lights zap & banish dark monsters near the restored circuit!
+      // Permanent Christmas Lights zap & banish dark monsters inside the restored zone!
       for (const en of this.enemies) {
         if (!en.alive) continue;
-        if (Math.hypot(en.x - box.x, en.y - box.y) < 88) {
+        if (Math.hypot(en.x - box.x, en.y - box.y) < 92) {
+          if (en.carryingPlug) {
+            en.carryingPlug = false;
+            this.dropPlugAt(en.x, en.y);
+          }
           en.alive = false;
           this.score += 150;
           this.spawnBurst(en.x, en.y, '#ffd13b', 12);
@@ -541,19 +769,15 @@
         }
       }
 
-      // Check if ALL Junction Boxes in the level are now fixed -> FULL LIGHTS ALWAYS ON!!
       if (this.boxes.every((b) => b.fixed)) {
         this.allLit = true;
         this.stageClearTimer = 2.6;
         const clearBonus = 600 + this.stage * 200;
         this.score += clearBonus;
-        // Banish any remaining shadow monsters!
         for (const en of this.enemies) {
-          if (en.alive) {
-            en.alive = false;
-            this.spawnBurst(en.x, en.y, '#ffd13b', 10);
-          }
+          if (en.alive) { en.alive = false; this.spawnBurst(en.x, en.y, '#ffd13b', 10); }
         }
+        this.enemyBolts = [];
         Audio.sfx.stageClear();
         Audio.startBgm(this.stageSpec.winBgm);
         this.spawnBurst(tileCenterX(this.centerTreeTile.tx), tileCenterY(this.centerTreeTile.ty), '#ffd13b', 28);
@@ -561,11 +785,41 @@
         this.showBanner(`ALL LIGHTS ON! +${clearBonus} - MERRY CHRISTMAS!`);
       } else {
         const left = this.boxes.filter((b) => !b.fixed).length;
-        this.showBanner(`ZONE LIT! ${left} LIGHT BOX${left > 1 ? 'ES' : ''} LEFT!`);
+        this.showBanner(`ZONE PERMANENTLY LIT! ${left} BOX${left > 1 ? 'ES' : ''} LEFT!`);
       }
     }
 
+    dropPlugAt(x, y) {
+      const tx = clamp(Math.floor(x / TILE), 1, COLS - 2);
+      const ty = clamp(Math.floor(y / TILE), 1, ROWS - 2);
+      this.pickups.push({ type: 'plug', tx, ty, x, y, taken: false });
+    }
+
     // ===== INPUT HANDLING =====
+    handlePuzzleDir(dx, dy) {
+      const pz = this.puzzle;
+      if (!pz) return;
+      if (pz.kind === 'wires' && dy !== 0) {
+        pz.cursorRightIdx = (pz.cursorRightIdx + dy + pz.rightWires.length) % pz.rightWires.length;
+        Audio.sfx.select();
+      } else if (pz.kind === 'pipes') {
+        if (dx !== 0) pz.curC = (pz.curC + dx + 3) % 3;
+        if (dy !== 0) pz.curR = (pz.curR + dy + 3) % 3;
+        Audio.sfx.select();
+      } else if (pz.kind === 'sequence' && dx !== 0) {
+        pz.curSwitch = (pz.curSwitch + dx + 4) % 4;
+        Audio.sfx.select();
+      }
+    }
+
+    handlePuzzleConfirm() {
+      const pz = this.puzzle;
+      if (!pz) return;
+      if (pz.kind === 'wires') this.attemptWireConnect(pz.activeLeftIdx, pz.cursorRightIdx);
+      else if (pz.kind === 'pipes') this.rotatePipeTile(pz.curC, pz.curR);
+      else if (pz.kind === 'sequence') this.flipBreakerSwitch(pz.curSwitch);
+    }
+
     onKeyJustPressed(code) {
       if (code === 'KeyM') { Audio.toggleMute(); this.notifyUI(); return; }
       if (code === 'KeyB') { Audio.toggleBgm(); this.notifyUI(); return; }
@@ -583,14 +837,12 @@
       if (this.state === 'playing') {
         if (this.puzzle) {
           if (code === 'Escape' || code === 'KeyE') { this.puzzle = null; Audio.sfx.select(); return; }
-          if (code === 'KeyW' || code === 'ArrowUp') {
-            this.puzzle.cursorRightIdx = (this.puzzle.cursorRightIdx - 1 + this.puzzle.rightWires.length) % this.puzzle.rightWires.length;
-            Audio.sfx.select();
-          } else if (code === 'KeyS' || code === 'ArrowDown') {
-            this.puzzle.cursorRightIdx = (this.puzzle.cursorRightIdx + 1) % this.puzzle.rightWires.length;
-            Audio.sfx.select();
-          } else if (code === 'Space' || code === 'Enter' || code === 'KeyF' || code === 'KeyX' || code === 'KeyK') {
-            this.attemptWireConnect(this.puzzle.activeLeftIdx, this.puzzle.cursorRightIdx);
+          if (code === 'KeyW' || code === 'ArrowUp') this.handlePuzzleDir(0, -1);
+          else if (code === 'KeyS' || code === 'ArrowDown') this.handlePuzzleDir(0, 1);
+          else if (code === 'KeyA' || code === 'ArrowLeft') this.handlePuzzleDir(-1, 0);
+          else if (code === 'KeyD' || code === 'ArrowRight') this.handlePuzzleDir(1, 0);
+          else if (code === 'Space' || code === 'Enter' || code === 'KeyF' || code === 'KeyX' || code === 'KeyK') {
+            this.handlePuzzleConfirm();
           }
           return;
         }
@@ -617,28 +869,45 @@
     onCanvasClick(lx, ly) {
       if (this.state === 'playing' && this.puzzle) {
         const pz = this.puzzle;
-        const count = pz.leftWires.length;
-        const startY = count === 4 ? 86 : 96;
-        const rowGap = count === 4 ? 32 : 38;
-        // Close button X at top-right of panel (x: 344..364, y: 52..72)
-        if (lx >= 340 && lx <= 368 && ly >= 48 && ly <= 74) {
+        if (lx >= 340 && lx <= 368 && ly >= 46 && ly <= 74) {
           this.puzzle = null; Audio.sfx.select(); return;
         }
-        // Check Left terminal click (select wire)
-        for (let i = 0; i < count; i++) {
-          const ry = startY + i * rowGap;
-          if (lx >= 122 && lx <= 198 && ly >= ry - 14 && ly <= ry + 14) {
-            if (!pz.connected.has(pz.leftWires[i])) {
-              pz.activeLeftIdx = i;
-              Audio.sfx.select();
+        if (pz.kind === 'wires') {
+          const count = pz.leftWires.length;
+          const startY = count === 4 ? 92 : 102;
+          const rowGap = count === 4 ? 28 : 34;
+          for (let i = 0; i < count; i++) {
+            const ry = startY + i * rowGap;
+            if (lx >= 122 && lx <= 198 && ly >= ry - 13 && ly <= ry + 13) {
+              if (!pz.connected.has(pz.leftWires[i])) { pz.activeLeftIdx = i; Audio.sfx.select(); }
+              return;
             }
-            return;
+            if (lx >= 282 && lx <= 358 && ly >= ry - 13 && ly <= ry + 13) {
+              pz.cursorRightIdx = i;
+              this.attemptWireConnect(pz.activeLeftIdx, i);
+              return;
+            }
           }
-          // Check Right terminal click (snap active wire to clicked color!)
-          if (lx >= 282 && lx <= 358 && ly >= ry - 14 && ly <= ry + 14) {
-            pz.cursorRightIdx = i;
-            this.attemptWireConnect(pz.activeLeftIdx, i);
-            return;
+        } else if (pz.kind === 'pipes') {
+          const gx0 = 186, gy0 = 88, cell = 36;
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+              const x0 = gx0 + c * cell, y0 = gy0 + r * cell;
+              if (lx >= x0 && lx <= x0 + cell && ly >= y0 && ly <= y0 + cell) {
+                pz.curC = c; pz.curR = r;
+                this.rotatePipeTile(c, r);
+                return;
+              }
+            }
+          }
+        } else if (pz.kind === 'sequence') {
+          for (let i = 0; i < 4; i++) {
+            const sx = 132 + i * 56, sy = 112;
+            if (lx >= sx && lx <= sx + 46 && ly >= sy && ly <= sy + 64) {
+              pz.curSwitch = i;
+              this.flipBreakerSwitch(i);
+              return;
+            }
           }
         }
         return;
@@ -680,17 +949,12 @@
         if (this.puzzle) {
           const pad = this.input.padStates[this.puzzle.playerIdx] || p0;
           if (pad) {
-            if (pad.just.up) {
-              this.puzzle.cursorRightIdx = (this.puzzle.cursorRightIdx - 1 + this.puzzle.rightWires.length) % this.puzzle.rightWires.length;
-              Audio.sfx.select();
-            } else if (pad.just.down) {
-              this.puzzle.cursorRightIdx = (this.puzzle.cursorRightIdx + 1) % this.puzzle.rightWires.length;
-              Audio.sfx.select();
-            } else if (pad.just.a || pad.just.x || pad.just.rt) {
-              this.attemptWireConnect(this.puzzle.activeLeftIdx, this.puzzle.cursorRightIdx);
-            } else if (pad.just.b) {
-              this.puzzle = null; Audio.sfx.select();
-            }
+            if (pad.just.up) this.handlePuzzleDir(0, -1);
+            else if (pad.just.down) this.handlePuzzleDir(0, 1);
+            else if (pad.just.left) this.handlePuzzleDir(-1, 0);
+            else if (pad.just.right) this.handlePuzzleDir(1, 0);
+            else if (pad.just.a || pad.just.x || pad.just.rt) this.handlePuzzleConfirm();
+            else if (pad.just.b) { this.puzzle = null; Audio.sfx.select(); }
           }
           return;
         }
@@ -784,6 +1048,7 @@
       this.tick++;
       if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
       if (this.bannerTimer > 0) this.bannerTimer = Math.max(0, this.bannerTimer - dt);
+      if (this.plugHintTimer > 0) this.plugHintTimer = Math.max(0, this.plugHintTimer - dt);
 
       for (const fl of this.snowflakes) {
         fl.y += fl.spd * dt; fl.x -= 5 * dt;
@@ -793,14 +1058,26 @@
 
       if (this.state !== 'playing') return;
 
-      // Animate permanent Christmas Light cascades racing along fixed cables!
+      // Update Junction Boxes (permanent light cascades + 15s blown-fuse smoke emission!)
       for (const bx of this.boxes) {
-        if (bx.fixed && bx.lightProg < 1) {
-          bx.lightProg = Math.min(1, bx.lightProg + dt * 1.4);
+        if (bx.fixed && bx.lightProg < 1) bx.lightProg = Math.min(1, bx.lightProg + dt * 1.4);
+        if (bx.blownTimer > 0) {
+          bx.blownTimer = Math.max(0, bx.blownTimer - dt);
+          if (this.tick % 9 === 0) {
+            this.smokePuffs.push({
+              x: bx.x + (Math.random() - 0.5) * 8,
+              y: bx.y - 3,
+              vy: -12 - Math.random() * 10,
+              r: 3 + Math.random() * 3.5,
+              life: 1.1 + Math.random() * 0.6,
+            });
+          }
+          if (bx.blownTimer === 0) {
+            this.addPopup('BOX COOLED!', bx.x, bx.y - 12, '#6be6ff');
+          }
         }
       }
 
-      // When ALL lights are restored, illuminate the ENTIRE neighborhood permanently!
       if (this.allLit) {
         this.darkAlpha = Math.max(0, this.darkAlpha - dt * 1.6);
         this.stageClearTimer -= dt;
@@ -813,31 +1090,43 @@
         return;
       }
 
-      // Wire Switchboard Puzzle Open (supports Touch D-pad navigation too!)
+      // Active Puzzle Overload Timer & Touch D-pad controls!
       if (this.puzzle) {
-        this.puzzle.elapsed += dt;
-        if (this.puzzle.wrongFlash > 0) this.puzzle.wrongFlash = Math.max(0, this.puzzle.wrongFlash - dt);
-        const tp = this.input.touchPressed;
-        if (tp.up) {
-          this.puzzle.cursorRightIdx = (this.puzzle.cursorRightIdx - 1 + this.puzzle.rightWires.length) % this.puzzle.rightWires.length;
-          Audio.sfx.select();
-        } else if (tp.down) {
-          this.puzzle.cursorRightIdx = (this.puzzle.cursorRightIdx + 1) % this.puzzle.rightWires.length;
-          Audio.sfx.select();
-        } else if (tp.fix) {
-          this.attemptWireConnect(this.puzzle.activeLeftIdx, this.puzzle.cursorRightIdx);
+        const pz = this.puzzle;
+        if (pz.wrongFlash > 0) pz.wrongFlash = Math.max(0, pz.wrongFlash - dt);
+        if (pz.kind === 'sequence' && pz.showTimer > 0) {
+          pz.showTimer -= dt;
+          pz.showElapsed += dt;
+          const idx = Math.floor(pz.showElapsed / 0.55);
+          if (idx < pz.seq.length && idx !== pz.lastShownIdx) {
+            pz.lastShownIdx = idx;
+            Audio.tone(360 + pz.seq[idx] * 110, 0.14, 'triangle', 0.22);
+          }
+        } else {
+          pz.timeLeft -= dt;
+          if (pz.timeLeft <= 0) {
+            this.blowJunctionBox(pz.box);
+          }
         }
-        this.updateParticlesAndPopups(dt);
-        // In 1P, enemies wait respectfully while player wires; in 2P, buddy keeps moving!
-        if (this.players.length === 1) return;
+        if (this.puzzle) {
+          const tp = this.input.touchPressed;
+          if (tp.up) this.handlePuzzleDir(0, -1);
+          else if (tp.down) this.handlePuzzleDir(0, 1);
+          else if (tp.left) this.handlePuzzleDir(-1, 0);
+          else if (tp.right) this.handlePuzzleDir(1, 0);
+          else if (tp.fix) this.handlePuzzleConfirm();
+        }
       }
 
       for (const p of this.players) {
         if (this.puzzle && this.puzzle.playerIdx === p.index) continue;
         this.updatePlayer(p, dt);
       }
-      for (const en of this.enemies) this.updateEnemy(en, dt);
 
+      // Enemies stay LIVE and prowl slowly while wiring (slower in 1P so you feel tension without unfair instant-ko!)
+      const enemyDt = (this.puzzle && this.players.length === 1) ? dt * 0.45 : dt;
+      for (const en of this.enemies) this.updateEnemy(en, enemyDt);
+      this.updateEnemyBolts(enemyDt);
       this.updateParticlesAndPopups(dt);
       this.updateRecords();
 
@@ -869,31 +1158,38 @@
 
       const inp = this.readPlayerInput(p.index);
 
-      // Rubber-Boot Static Dash (stuns nearby Spark Gremlins!)
+      // Rubber-Boot Static Zap Dash (stuns Gremlins/Stalkers & knocks stolen Plugs off Imps!)
       if (inp.dashJust && p.dashCd <= 0) {
         p.dashTimer = 0.34;
         p.dashCd = 2.6;
         Audio.sfx.jump();
         this.spawnBurst(p.x, p.y, '#6be6ff', 10);
+        // Frost Stalkers nearby hear loud Zap-Dashes!
+        this.alertEnemiesToNoise(p.x, p.y, 130, 4.5);
         for (const en of this.enemies) {
-          if (en.alive && Math.hypot(en.x - p.x, en.y - p.y) < 34) {
-            en.stunTimer = 2.8;
+          if (en.alive && Math.hypot(en.x - p.x, en.y - p.y) < 38) {
+            en.stunTimer = 3.0;
             Audio.sfx.emp();
-            this.addPopup('ZAPPED!', en.x, en.y - 10, '#6be6ff');
+            if (en.carryingPlug) {
+              en.carryingPlug = false;
+              this.dropPlugAt(en.x, en.y);
+              this.score += 150;
+              this.addPopup('PLUG SAVED! +150', en.x, en.y - 12, '#3dff72');
+            } else {
+              this.addPopup('ZAPPED!', en.x, en.y - 10, '#6be6ff');
+            }
           }
         }
       }
 
-      // Open Broken Junction Box Switchboard when standing near it!
       if (inp.fixJust) {
         const nearBox = this.boxes.find((b) => !b.fixed && Math.hypot(b.x - p.x, b.y - p.y) < 20);
         if (nearBox) {
-          this.openWirePuzzle(p, nearBox);
+          this.openBoxPuzzle(p, nearBox);
           return;
         }
       }
 
-      // Smooth Corner-Assist Movement!
       const speed = p.dashTimer > 0 ? 116 : 72;
       if (inp.mx !== 0 || inp.my !== 0) {
         const mag = Math.hypot(inp.mx, inp.my) || 1;
@@ -924,13 +1220,17 @@
         }
       }
 
-      // Collect Lantern Batteries & Hot Cocoa!
+      // Collect Fuse Plugs, Lantern Batteries & Hot Cocoa!
       for (const pk of this.pickups) {
         if (pk.taken) continue;
         if (Math.hypot(p.x - pk.x, p.y - pk.y) < 11) {
           pk.taken = true;
           Audio.sfx.pickup();
-          if (pk.type === 'battery') {
+          if (pk.type === 'plug') {
+            this.plugs++;
+            this.score += 75;
+            this.addPopup('+1 FUSE PLUG!', pk.x, pk.y - 8, '#ff4d5a');
+          } else if (pk.type === 'battery') {
             p.batteryTimer = 11.0;
             this.score += 100;
             this.addPopup('BRIGHT LANTERN!', pk.x, pk.y - 8, '#ffe866');
@@ -951,7 +1251,7 @@
       const maxRange = p.batteryTimer > 0 ? 115 : 88;
       if (dist > maxRange || dist < 1) return false;
       const dot = (dx / dist) * p.facingX + (dy / dist) * p.facingY;
-      return dot >= 0.62; // ~51° half-angle warm lantern beam!
+      return dot >= 0.62;
     }
 
     isInsideLitZone(x, y) {
@@ -961,6 +1261,26 @@
       return false;
     }
 
+    chooseCorridorDir(en, goalX, goalY, flee = false) {
+      const tx = Math.floor(en.x / TILE), ty = Math.floor(en.y / TILE);
+      const valid = DIRS.filter((d) => !this.isWall(tx + d.dx, ty + d.dy) && !this.isInsideLitZone(tileCenterX(tx + d.dx), tileCenterY(ty + d.dy)));
+      const basePool = valid.length > 0 ? valid : DIRS.filter((d) => !this.isWall(tx + d.dx, ty + d.dy));
+      const noRev = basePool.filter((d) => !(d.dx === -en.dirX && d.dy === -en.dirY));
+      const pool = noRev.length > 0 ? noRev : basePool;
+      if (pool.length === 0) return { dx: 0, dy: 0 };
+
+      let pick = pool[0];
+      let bestScore = flee ? -Infinity : Infinity;
+      for (const d of pool) {
+        const dist = Math.hypot(goalX - tileCenterX(tx + d.dx), goalY - tileCenterY(ty + d.dy));
+        if ((flee && dist > bestScore) || (!flee && dist < bestScore)) {
+          bestScore = dist;
+          pick = d;
+        }
+      }
+      return pick;
+    }
+
     updateEnemy(en, dt) {
       if (!en.alive) return;
       en.animTime += dt;
@@ -968,42 +1288,96 @@
         en.stunTimer = Math.max(0, en.stunTimer - dt);
         return;
       }
+      if (en.alertTimer > 0) en.alertTimer = Math.max(0, en.alertTimer - dt);
 
       const living = this.players.filter((p) => p.alive);
       if (living.length === 0) return;
 
-      // Shadow Boo freezes shyly whenever ANY player's lantern cone shines on it!
+      let targetP = living[0], pDist = Infinity;
+      for (const p of living) {
+        const dd = Math.hypot(p.x - en.x, p.y - en.y);
+        if (dd < pDist) { pDist = dd; targetP = p; }
+      }
+
+      // 1. Purple Shadow Boo — floats through walls, freezes shyly in Lantern beam!
       if (en.type === 'boo') {
         en.shy = living.some((p) => this.isInLanternCone(p, en.x, en.y));
         if (en.shy) return;
-        // Gently drifts through walls toward nearest dark player (but avoids permanently lit zones!)
-        let target = living[0], bestD = Infinity;
-        for (const p of living) {
-          const dd = Math.hypot(p.x - en.x, p.y - en.y);
-          if (dd < bestD) { bestD = dd; target = p; }
-        }
-        if (bestD > 4) {
-          const nx = en.x + ((target.x - en.x) / bestD) * en.speed * dt;
-          const ny = en.y + ((target.y - en.y) / bestD) * en.speed * dt;
-          if (!this.isInsideLitZone(nx, ny)) {
-            en.x = nx; en.y = ny;
-          }
-          en.facing = target.x < en.x ? -1 : 1;
+        if (pDist > 4) {
+          const nx = en.x + ((targetP.x - en.x) / pDist) * en.speed * dt;
+          const ny = en.y + ((targetP.y - en.y) / pDist) * en.speed * dt;
+          if (!this.isInsideLitZone(nx, ny)) { en.x = nx; en.y = ny; }
+          en.facing = targetP.x < en.x ? -1 : 1;
         }
       } else {
-        // Spark Gremlin patrols dark corridors cleanly!
+        // 2. Blue Spark Gremlin — hunts Santa + fires Spark Bolts!
+        // 3. Red Wire-Snapper Imp — snatches loose Fuse Plugs & runs away!
+        // 4. Slate Frost Stalker — sprints aggressively to blown-fuse / dash noise!
+        let goalX = targetP.x, goalY = targetP.y, flee = false;
+        let moveSpd = en.speed;
+
+        if (en.type === 'gremlin') {
+          if (en.alertTimer > 0 && pDist > 96) {
+            goalX = en.alertX; goalY = en.alertY;
+            moveSpd *= 1.18;
+          } else if (pDist < 120) {
+            moveSpd *= 1.15;
+          }
+          // Active Spark Bolt shot!
+          en.shootCd -= dt;
+          if (en.shootCd <= 0 && pDist < 125 && !this.puzzle) {
+            en.shootCd = Math.max(2.0, 3.3 - this.stage * 0.2);
+            const ang = Math.atan2(targetP.y - en.y, targetP.x - en.x);
+            this.enemyBolts.push({
+              x: en.x, y: en.y,
+              vx: Math.cos(ang) * 96,
+              vy: Math.sin(ang) * 96,
+              life: 2.2,
+            });
+            Audio.sfx.frost();
+          }
+        } else if (en.type === 'imp') {
+          if (en.carryingPlug) {
+            flee = true;
+            moveSpd *= 1.12;
+          } else {
+            // Hunt nearest loose Fuse Plug to snatch it!
+            let nearPlug = null, plugD = Infinity;
+            for (const pk of this.pickups) {
+              if (!pk.taken && pk.type === 'plug') {
+                const d = Math.hypot(pk.x - en.x, pk.y - en.y);
+                if (d < plugD) { plugD = d; nearPlug = pk; }
+              }
+            }
+            if (nearPlug && plugD < 150) {
+              goalX = nearPlug.x; goalY = nearPlug.y;
+              if (plugD < 9) {
+                nearPlug.taken = true;
+                en.carryingPlug = true;
+                Audio.sfx.bark();
+                this.addPopup('IMP STOLE PLUG!', en.x, en.y - 12, '#ff9f43');
+              }
+            }
+          }
+        } else if (en.type === 'stalker') {
+          if (en.alertTimer > 0) {
+            goalX = en.alertX; goalY = en.alertY;
+            moveSpd *= 1.52; // rushes fast toward blown fuses & loud noises!
+            if (Math.hypot(en.x - en.alertX, en.y - en.alertY) < 18) en.alertTimer = 0;
+          } else if (pDist < 95) {
+            moveSpd *= 1.28;
+          }
+        }
+
         const tx = Math.floor(en.x / TILE), ty = Math.floor(en.y / TILE);
         const cx = tileCenterX(tx), cy = tileCenterY(ty);
-        const step = en.speed * dt;
-        const nearC = Math.abs(en.x - cx) < 2.2 && Math.abs(en.y - cy) < 2.2;
+        const step = moveSpd * dt;
+        const nearC = Math.abs(en.x - cx) < 2.3 && Math.abs(en.y - cy) < 2.3;
         if (nearC || !this.canWalkPixel(en.x + en.dirX * step, en.y + en.dirY * step)) {
-          const valid = DIRS.filter((d) => !this.isWall(tx + d.dx, ty + d.dy) && !this.isInsideLitZone(tileCenterX(tx + d.dx), tileCenterY(ty + d.dy)));
-          const pool = valid.filter((d) => !(d.dx === -en.dirX && d.dy === -en.dirY));
-          const choices = pool.length > 0 ? pool : (valid.length > 0 ? valid : DIRS.filter((d) => !this.isWall(tx + d.dx, ty + d.dy)));
-          if (choices.length > 0) {
-            const pick = choices[Math.floor(Math.random() * choices.length)];
+          const chosen = this.chooseCorridorDir(en, goalX, goalY, flee);
+          if (chosen.dx !== en.dirX || chosen.dy !== en.dirY) {
             en.x = cx; en.y = cy;
-            en.dirX = pick.dx; en.dirY = pick.dy;
+            en.dirX = chosen.dx; en.dirY = chosen.dy;
           }
         }
         const nx = en.x + en.dirX * step, ny = en.y + en.dirY * step;
@@ -1012,14 +1386,39 @@
         if (en.dirX !== 0) en.facing = en.dirX;
       }
 
-      // Check damage against players
+      // Check contact hit against players (if an enemy reaches you while wiring, it interrupts the puzzle!)
       for (const p of living) {
         if (p.invuln > 0 || p.dashTimer > 0) continue;
-        if (this.puzzle && this.puzzle.playerIdx === p.index) continue;
         if (Math.hypot(p.x - en.x, p.y - en.y) < 10) {
+          if (this.puzzle && this.puzzle.playerIdx === p.index) this.puzzle = null;
           this.hurtPlayer(p);
-          en.stunTimer = 1.6;
+          en.stunTimer = 1.8;
           break;
+        }
+      }
+    }
+
+    updateEnemyBolts(dt) {
+      for (let i = this.enemyBolts.length - 1; i >= 0; i--) {
+        const b = this.enemyBolts[i];
+        b.life -= dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        let dead = b.life <= 0 || this.isWall(Math.floor(b.x / TILE), Math.floor(b.y / TILE));
+        if (!dead) {
+          for (const p of this.players) {
+            if (!p.alive || p.invuln > 0 || p.dashTimer > 0) continue;
+            if (Math.hypot(p.x - b.x, p.y - b.y) < 8) {
+              if (this.puzzle && this.puzzle.playerIdx === p.index) this.puzzle = null;
+              this.hurtPlayer(p);
+              dead = true;
+              break;
+            }
+          }
+        }
+        if (dead) {
+          this.spawnBurst(b.x, b.y, '#38d9ff', 4);
+          this.enemyBolts.splice(i, 1);
         }
       }
     }
@@ -1054,10 +1453,16 @@
     triggerShake(dur, mag) { this.shakeTimer = Math.max(this.shakeTimer, dur); this.shakeMag = Math.max(this.shakeMag, mag); }
 
     updateParticlesAndPopups(dt) {
+      for (let i = this.smokePuffs.length - 1; i >= 0; i--) {
+        const sm = this.smokePuffs[i];
+        sm.life -= dt;
+        sm.y += sm.vy * dt;
+        sm.r += 3.5 * dt;
+        if (sm.life <= 0) this.smokePuffs.splice(i, 1);
+      }
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const pt = this.particles[i];
-        pt.life -= dt;
-        pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+        pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt;
         if (pt.life <= 0) this.particles.splice(i, 1);
       }
       for (let i = this.popups.length - 1; i >= 0; i--) {
@@ -1094,7 +1499,7 @@
       ctx.restore();
 
       this.renderHUD(ctx);
-      if (this.puzzle && this.state === 'playing') this.renderWirePuzzle(ctx);
+      if (this.puzzle && this.state === 'playing') this.renderPuzzleModal(ctx);
       if (this.state === 'title') this.renderTitle(ctx);
       else if (this.state === 'paused') this.renderPause(ctx);
       else if (this.state === 'gameOver') this.renderGameOver(ctx);
@@ -1118,7 +1523,6 @@
             ctx.fillRect(px + 1, py + 2, TILE - 2, 5);
             ctx.fillStyle = st.wallSnow;
             ctx.fillRect(px, py, TILE, 3);
-            // Hedges twinkle brightly when all lights are restored (or inside a fixed lit zone!)
             if ((this.allLit || this.isInsideLitZone(tileCenterX(tx), tileCenterY(ty))) && (tx + ty) % 3 === 0) {
               ctx.fillStyle = bulbCols[(tx + ty + Math.floor(this.tick / 14)) % 4];
               ctx.fillRect(px + 6, py + 6, 3, 3);
@@ -1134,11 +1538,10 @@
         }
       }
 
-      // Draw Christmas Light Cables connecting Center Tree -> Every Junction Box!
       for (const box of this.boxes) {
         const pts = box.cable;
         if (pts.length < 2) continue;
-        ctx.strokeStyle = box.fixed ? '#2c8a48' : '#3a4a6b';
+        ctx.strokeStyle = box.fixed ? '#2c8a48' : box.blownTimer > 0 ? '#5e221d' : '#3a4a6b';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(OFF_X + pts[0].x, OFF_Y + pts[0].y);
@@ -1146,7 +1549,6 @@
         ctx.stroke();
         ctx.lineWidth = 1;
 
-        // Festive twinkling bulbs along fixed cables!
         if (box.fixed) {
           const litCount = Math.ceil(pts.length * box.lightProg);
           for (let i = 0; i < litCount; i++) {
@@ -1157,7 +1559,6 @@
         }
       }
 
-      // Giant Center Village Christmas Tree (dark until ALL circuits restored -> blazes bright!)
       const tx = OFF_X + tileCenterX(this.centerTreeTile.tx);
       const ty = OFF_Y + tileCenterY(this.centerTreeTile.ty);
       if (this.allLit) {
@@ -1168,37 +1569,44 @@
     }
 
     renderEntities(ctx) {
-      // Junction Boxes!
+      // Junction Boxes (Broken / Blown Smoking / Fixed!)
       for (const bx of this.boxes) {
         const cx = OFF_X + bx.x, cy = OFF_Y + bx.y;
-        ctx.fillStyle = bx.fixed ? 'rgba(61, 255, 114, 0.32)' : 'rgba(255, 77, 90, 0.25)';
+        ctx.fillStyle = bx.fixed ? 'rgba(61, 255, 114, 0.32)' : bx.blownTimer > 0 ? 'rgba(255, 120, 40, 0.25)' : 'rgba(255, 77, 90, 0.25)';
         ctx.beginPath(); ctx.arc(cx, cy, 8.5, 0, Math.PI * 2); ctx.fill();
-        this.drawSprite(bx.fixed ? GameSprites.boxFixed : GameSprites.boxBroken, cx, cy, false, 1.15);
+        const spr = bx.fixed ? GameSprites.boxFixed : bx.blownTimer > 0 ? GameSprites.boxBlown : GameSprites.boxBroken;
+        this.drawSprite(spr, cx, cy, false, 1.15);
       }
 
-      // Pickups (Batteries & Hot Cocoa)
+      // Pickups (Fuse Plugs, Lantern Batteries & Hot Cocoa)
       for (const pk of this.pickups) {
         if (pk.taken) continue;
         const cx = OFF_X + pk.x, cy = OFF_Y + pk.y + Math.sin(this.tick * 0.14 + pk.tx) * 1.2;
-        ctx.fillStyle = pk.type === 'battery' ? 'rgba(255, 232, 102, 0.28)' : 'rgba(255, 119, 168, 0.28)';
+        const glow = pk.type === 'plug' ? 'rgba(255, 77, 90, 0.34)'
+          : pk.type === 'battery' ? 'rgba(255, 232, 102, 0.28)'
+            : 'rgba(255, 119, 168, 0.28)';
+        ctx.fillStyle = glow;
         ctx.beginPath(); ctx.arc(cx, OFF_Y + pk.y, 6.5, 0, Math.PI * 2); ctx.fill();
-        this.drawSprite(pk.type === 'battery' ? GameSprites.battery : this.common.cocoa, cx, cy, false, 1.15);
+        const spr = pk.type === 'plug' ? GameSprites.plug : pk.type === 'battery' ? GameSprites.battery : this.common.cocoa;
+        this.drawSprite(spr, cx, cy, false, 1.15);
       }
 
-      // Spark Gremlins & Shadow Boos!
+      // 4 Distinct Dark-Holiday Enemies!
       for (const en of this.enemies) {
         if (!en.alive) continue;
         const cx = OFF_X + en.x, cy = OFF_Y + en.y;
         const f = Math.floor(en.animTime * 8) % 2 === 0;
-        const spr = en.type === 'boo'
-          ? (en.shy ? GameSprites.booShy : GameSprites.booChase)
-          : (f ? GameSprites.gremlin1 : GameSprites.gremlin2);
+        let spr = f ? GameSprites.gremlin1 : GameSprites.gremlin2;
+        if (en.type === 'boo') spr = en.shy ? GameSprites.booShy : GameSprites.booChase;
+        else if (en.type === 'imp') spr = f ? GameSprites.imp1 : GameSprites.imp2;
+        else if (en.type === 'stalker') spr = f ? GameSprites.stalker1 : GameSprites.stalker2;
         this.drawSprite(spr, cx, cy, en.facing < 0, 1.15);
-        if (en.stunTimer > 0) Font.draw(ctx, 'ZAP!', cx, cy - 12, '#6be6ff', 1, 'center', '#080e1c');
-        else if (en.shy) Font.draw(ctx, 'SHY!', cx, cy - 12, '#ffd13b', 1, 'center', '#080e1c');
+        if (en.carryingPlug) this.drawSprite(GameSprites.plug, cx, cy - 10, false, 0.85);
+        if (en.stunTimer > 0) Font.draw(ctx, 'ZAP!', cx, cy - 13, '#6be6ff', 1, 'center', '#080e1c');
+        else if (en.shy) Font.draw(ctx, 'SHY!', cx, cy - 13, '#ffd13b', 1, 'center', '#080e1c');
       }
 
-      // Players (Santa & Elf with Golden Lanterns!)
+      // Players
       for (const p of this.players) {
         if (!p.alive) continue;
         if (p.invuln > 0 && Math.floor(this.tick / 4) % 2 === 0) continue;
@@ -1242,40 +1650,38 @@
 
       const flicker = Math.sin(this.tick * 0.34) * 2.2 + Math.cos(this.tick * 0.78) * 1.1;
 
-      // 1. PERMANENT ALWAYS-ON LIGHT ZONES around every FIXED Junction Box & its lit Christmas Cable!!
+      // 1. PERMANENT ALWAYS-ON LIGHT ZONES around fixed boxes & cables!
       for (const bx of this.boxes) {
         if (!bx.fixed) continue;
         punch(OFF_X + bx.x, OFF_Y + bx.y, 76 * bx.lightProg + 14, 1.0);
         const litN = Math.ceil(bx.cable.length * bx.lightProg);
-        for (let i = 0; i < litN; i += 2) {
-          punch(OFF_X + bx.cable[i].x, OFF_Y + bx.cable[i].y, 32, 0.92);
-        }
+        for (let i = 0; i < litN; i += 2) punch(OFF_X + bx.cable[i].x, OFF_Y + bx.cable[i].y, 32, 0.92);
       }
 
-      // 2. Santa & Elf Directional Golden Lanterns!
+      // 2. Santa & Elf Warm Lanterns!
       for (const p of this.players) {
         if (!p.alive) continue;
         const boost = p.batteryTimer > 0 ? 24 : 0;
-        // Cozy aura around Santa
         punch(OFF_X + p.x, OFF_Y + p.y, 44 + boost * 0.5 + flicker, 1.0);
-        // Aimable forward lantern beam!
         punch(OFF_X + p.x + p.facingX * 26, OFF_Y + p.y + p.facingY * 26, 62 + boost + flicker, 0.98);
       }
 
-      // 3. Soft center plaza glow so you know where the main Christmas Tree stands!
+      // 3. Soft center plaza glow & faint plug glints when player needs a plug!
       punch(OFF_X + tileCenterX(this.centerTreeTile.tx), OFF_Y + tileCenterY(this.centerTreeTile.ty), 28, 0.72);
+      if (this.plugHintTimer > 0) {
+        for (const pk of this.pickups) {
+          if (!pk.taken && pk.type === 'plug') punch(OFF_X + pk.x, OFF_Y + pk.y, 24, 0.85);
+        }
+      }
 
-      // 4. Tiny dim fault sparks on unfixed Junction Boxes so you can track them!
       for (const bx of this.boxes) {
         if (bx.fixed) continue;
-        const sp = Math.sin(this.tick * 0.16 + bx.sparkPhase);
-        if (sp > 0.35) punch(OFF_X + bx.x, OFF_Y + bx.y, 18, 0.65);
+        if (Math.sin(this.tick * 0.16 + bx.sparkPhase) > 0.35) punch(OFF_X + bx.x, OFF_Y + bx.y, 18, 0.65);
       }
 
       lctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(this.lightBuf, 0, 0);
 
-      // Warm cozy golden tint from Santa's lantern + fixed Christmas light zones!
       for (const p of this.players) {
         if (!p.alive) continue;
         const lx = OFF_X + p.x + p.facingX * 18, ly = OFF_Y + p.y + p.facingY * 18;
@@ -1285,9 +1691,29 @@
     }
 
     renderAboveDark(ctx) {
-      // Faint sparking pulses traveling along broken dark cables so players can follow wires in the dark!
+      // Billowing smoke puffs rising from Blown Fuse Boxes!
+      for (const sm of this.smokePuffs) {
+        ctx.fillStyle = `rgba(175, 188, 210, ${clamp(sm.life * 0.45, 0, 0.55)})`;
+        ctx.beginPath(); ctx.arc(OFF_X + sm.x, OFF_Y + sm.y, sm.r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Glowing Spark Bolts fired by active Blue Spark Gremlins!
+      for (const b of this.enemyBolts) {
+        const bx = OFF_X + b.x, by = OFF_Y + b.y;
+        ctx.fillStyle = '#6be6ff';
+        ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(Math.round(bx - 1), Math.round(by - 1), 2, 2);
+      }
+
+      // Sparking dark wires, Blown 15s countdowns & '[FIX!]' prompts!
       for (const bx of this.boxes) {
         if (bx.fixed) continue;
+        const cx = OFF_X + bx.x, cy = OFF_Y + bx.y;
+        if (bx.blownTimer > 0) {
+          Font.draw(ctx, `${Math.ceil(bx.blownTimer)}S`, cx, cy - 13, '#ff4d5a', 1, 'center', '#080e1c');
+          continue;
+        }
         const pts = bx.cable;
         if (pts.length > 1) {
           const idx = Math.floor((this.tick * 0.18 + bx.id * 5) % pts.length);
@@ -1295,16 +1721,23 @@
           ctx.fillStyle = this.tick % 6 < 3 ? '#6be6ff' : '#ffd13b';
           ctx.fillRect(Math.round(OFF_X + sp.x - 1), Math.round(OFF_Y + sp.y - 1), 2, 2);
         }
-        // Fault beacon pulse on the Broken Junction Box!
         if (Math.sin(this.tick * 0.18 + bx.sparkPhase) > 0.4) {
-          const cx = OFF_X + bx.x, cy = OFF_Y + bx.y;
           ctx.fillStyle = '#ff4d5a';
           ctx.fillRect(cx - 2, cy - 2, 4, 4);
         }
-        // Crisp '[FIX!]' prompt when a player walks up to an unfixed Junction Box!
         const near = this.players.some((p) => p.alive && Math.hypot(p.x - bx.x, p.y - bx.y) < 20);
         if (near && !this.puzzle) {
-          Font.draw(ctx, 'FIX!', OFF_X + bx.x, OFF_Y + bx.y - 14, '#ffd13b', 1, 'center', '#080e1c');
+          Font.draw(ctx, this.plugs > 0 ? 'FIX!' : 'NEED PLUG', cx, cy - 14, this.plugs > 0 ? '#ffd13b' : '#ff77a8', 1, 'center', '#080e1c');
+        }
+      }
+
+      // Radar pulse around loose Plugs when Plug Hint triggers!
+      if (this.plugHintTimer > 0) {
+        for (const pk of this.pickups) {
+          if (!pk.taken && pk.type === 'plug') {
+            ctx.strokeStyle = '#ff4d5a';
+            ctx.beginPath(); ctx.arc(OFF_X + pk.x, OFF_Y + pk.y, 6 + (this.tick % 12), 0, Math.PI * 2); ctx.stroke();
+          }
         }
       }
 
@@ -1314,10 +1747,18 @@
           if (!en.alive) continue;
           const cx = OFF_X + en.x, cy = OFF_Y + en.y;
           const ox = en.facing < 0 ? -3 : 1;
-          const col = en.stunTimer > 0 ? '#6be6ff' : en.type === 'boo' ? (en.shy ? '#f7f8fc' : '#ff4d5a') : '#38d9ff';
+          const col = en.stunTimer > 0 ? '#6be6ff'
+            : en.type === 'boo' ? (en.shy ? '#f7f8fc' : '#ff4d5a')
+              : en.type === 'imp' ? '#ff9f43'
+                : en.type === 'stalker' ? '#ffd13b'
+                  : '#38d9ff';
           ctx.fillStyle = col;
           ctx.fillRect(Math.round(cx + ox), Math.round(cy - 3), 2, 2);
           ctx.fillRect(Math.round(cx + ox + 3), Math.round(cy - 3), 2, 2);
+          if (en.carryingPlug) {
+            ctx.fillStyle = '#ff4d5a';
+            ctx.fillRect(Math.round(cx - 2), Math.round(cy - 11), 4, 3);
+          }
         }
       }
 
@@ -1326,89 +1767,132 @@
       }
     }
 
-    renderWirePuzzle(ctx) {
+    // ===== 3 CREATIVE PUZZLE PANELS (WIRES / ROTATE PIPES / BREAKER SEQUENCE) =====
+    renderPuzzleModal(ctx) {
       const pz = this.puzzle;
-      const count = pz.leftWires.length;
-      const startY = count === 4 ? 86 : 96;
-      const rowGap = count === 4 ? 32 : 38;
-
       ctx.fillStyle = 'rgba(5, 10, 22, 0.78)';
       ctx.fillRect(0, HUD_H, W, H - HUD_H);
 
-      // Steel Christmas Breaker Box Panel
       ctx.fillStyle = '#142038';
-      ctx.fillRect(110, 48, 260, 182);
+      ctx.fillRect(108, 46, 264, 186);
       ctx.strokeStyle = pz.wrongFlash > 0 ? '#ff4d5a' : '#ffd13b';
       ctx.lineWidth = 2;
-      ctx.strokeRect(111, 49, 258, 180);
+      ctx.strokeRect(109, 47, 262, 184);
       ctx.lineWidth = 1;
 
-      Font.draw(ctx, 'FIX THE XMAS WIRES!', W / 2, 57, '#ffd13b', 1, 'center', '#080e1c');
+      const title = pz.kind === 'pipes' ? 'CONNECT CIRCUIT PIPES!'
+        : pz.kind === 'sequence' ? 'REPEAT BREAKER SEQUENCE!'
+          : 'MATCH COLORED WIRES!';
+      Font.draw(ctx, title, W / 2, 54, '#ffd13b', 1, 'center', '#080e1c');
+
+      // Overload countdown bar + Strikes counter (failure blows fuse for 15s!)
+      const frac = clamp(pz.timeLeft / pz.maxTime, 0, 1);
+      ctx.fillStyle = '#253352';
+      ctx.fillRect(122, 66, 170, 6);
+      ctx.fillStyle = frac < 0.3 ? '#ff4d5a' : '#3dff72';
+      ctx.fillRect(122, 66, Math.round(170 * frac), 6);
+      const triesLeft = pz.maxStrikes - pz.strikes;
+      Font.draw(ctx, `SAFE:${triesLeft}`, 332, 65, triesLeft <= 1 ? '#ff4d5a' : '#6be6ff', 1, 'right');
+
       // Close X button
       ctx.fillStyle = '#2c3d63';
-      ctx.fillRect(346, 54, 16, 14);
-      Font.draw(ctx, 'X', 354, 58, '#ff77a8', 1, 'center');
+      ctx.fillRect(346, 52, 16, 14);
+      Font.draw(ctx, 'X', 354, 56, '#ff77a8', 1, 'center');
 
-      const findSpec = (id) => WIRE_COLORS.find((w) => w.id === id) || WIRE_COLORS[0];
+      if (pz.kind === 'wires') {
+        const count = pz.leftWires.length;
+        const startY = count === 4 ? 92 : 102;
+        const rowGap = count === 4 ? 28 : 34;
+        const findSpec = (id) => WIRE_COLORS.find((w) => w.id === id) || WIRE_COLORS[0];
 
-      // Draw already-connected glowing wires across the box!
-      for (let i = 0; i < count; i++) {
-        const id = pz.leftWires[i];
-        if (!pz.connected.has(id)) continue;
-        const rIdx = pz.rightWires.indexOf(id);
-        const spec = findSpec(id);
-        ctx.strokeStyle = spec.hex;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(194, startY + i * rowGap);
-        ctx.lineTo(286, startY + rIdx * rowGap);
-        ctx.stroke();
+        for (let i = 0; i < count; i++) {
+          const id = pz.leftWires[i];
+          if (!pz.connected.has(id)) continue;
+          const rIdx = pz.rightWires.indexOf(id);
+          ctx.strokeStyle = findSpec(id).hex;
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(194, startY + i * rowGap); ctx.lineTo(286, startY + rIdx * rowGap); ctx.stroke();
+          ctx.lineWidth = 1;
+        }
+
+        const actSpec = findSpec(pz.leftWires[pz.activeLeftIdx]);
+        ctx.strokeStyle = actSpec.hex;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(194, startY + pz.activeLeftIdx * rowGap); ctx.lineTo(286, startY + pz.cursorRightIdx * rowGap); ctx.stroke();
         ctx.lineWidth = 1;
-      }
 
-      // Draw preview dotted guide from active Left wire -> highlighted Right terminal!
-      const actSpec = findSpec(pz.leftWires[pz.activeLeftIdx]);
-      ctx.strokeStyle = actSpec.hex;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(194, startY + pz.activeLeftIdx * rowGap);
-      ctx.lineTo(286, startY + pz.cursorRightIdx * rowGap);
-      ctx.stroke();
-      ctx.lineWidth = 1;
+        for (let i = 0; i < count; i++) {
+          const y = startY + i * rowGap;
+          const lSpec = findSpec(pz.leftWires[i]);
+          const rSpec = findSpec(pz.rightWires[i]);
+          const lDone = pz.connected.has(lSpec.id), rDone = pz.connected.has(rSpec.id);
+          ctx.fillStyle = lSpec.hex;
+          ctx.fillRect(126, y - 9, 68, 18);
+          if (i === pz.activeLeftIdx && !lDone && Math.floor(this.tick / 10) % 2 === 0) {
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(124, y - 11, 72, 22); ctx.lineWidth = 1;
+          }
+          Font.draw(ctx, `${lSpec.sym} ${lSpec.label}`, 160, y - 3, '#0b1324', 1, 'center');
 
-      // Left & Right Color Terminals
-      for (let i = 0; i < count; i++) {
-        const y = startY + i * rowGap;
-        const lSpec = findSpec(pz.leftWires[i]);
-        const rSpec = findSpec(pz.rightWires[i]);
-        const lDone = pz.connected.has(lSpec.id);
-        const rDone = pz.connected.has(rSpec.id);
-        const lSel = i === pz.activeLeftIdx && !lDone;
-        const rSel = i === pz.cursorRightIdx;
-
-        // Left terminal
-        ctx.fillStyle = lSpec.hex;
-        ctx.fillRect(126, y - 10, 68, 20);
-        if (lSel && Math.floor(this.tick / 10) % 2 === 0) {
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-          ctx.strokeRect(124, y - 12, 72, 24); ctx.lineWidth = 1;
+          ctx.fillStyle = rSpec.hex;
+          ctx.fillRect(286, y - 9, 68, 18);
+          if (i === pz.cursorRightIdx) {
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(284, y - 11, 72, 22); ctx.lineWidth = 1;
+          }
+          Font.draw(ctx, rDone ? 'OK!' : `${rSpec.sym} ${rSpec.label}`, 320, y - 3, '#0b1324', 1, 'center');
         }
-        Font.draw(ctx, `${lSpec.sym} ${lSpec.label}`, 160, y - 3, '#0b1324', 1, 'center');
+        Font.draw(ctx, 'TAP MATCHING COLOR OR UP/DOWN + A/SPACE!', W / 2, 218, '#cce4ff', 1, 'center');
+      } else if (pz.kind === 'pipes') {
+        const gx0 = 186, gy0 = 88, cell = 36;
+        // IN / OUT power leads!
+        Font.draw(ctx, 'IN', gx0 - 18, gy0 + cell + 14, '#3dff72', 1, 'center');
+        ctx.fillStyle = '#3dff72'; ctx.fillRect(gx0 - 8, gy0 + cell + 15, 8, 6);
+        Font.draw(ctx, 'OUT', gx0 + cell * 3 + 18, gy0 + cell + 14, '#ffd13b', 1, 'center');
+        ctx.fillStyle = '#ffd13b'; ctx.fillRect(gx0 + cell * 3, gy0 + cell + 15, 8, 6);
 
-        // Right terminal
-        ctx.fillStyle = rSpec.hex;
-        ctx.fillRect(286, y - 10, 68, 20);
-        if (rSel) {
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-          ctx.strokeRect(284, y - 12, 72, 24); ctx.lineWidth = 1;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const x0 = gx0 + c * cell, y0 = gy0 + r * cell;
+            const lit = pz.flow.lit[r][c];
+            ctx.fillStyle = lit ? '#16382c' : '#1b2b4a';
+            ctx.fillRect(x0 + 2, y0 + 2, cell - 4, cell - 4);
+            ctx.strokeStyle = (c === pz.curC && r === pz.curR) ? '#ffffff' : '#3a507d';
+            ctx.lineWidth = (c === pz.curC && r === pz.curR) ? 2 : 1;
+            ctx.strokeRect(x0 + 2, y0 + 2, cell - 4, cell - 4);
+            ctx.lineWidth = 1;
+
+            const m = pz.grid[r][c];
+            const cx = x0 + cell / 2, cy = y0 + cell / 2;
+            ctx.fillStyle = lit ? '#3dff72' : '#7b95c4';
+            ctx.fillRect(cx - 3, cy - 3, 6, 6);
+            if (m & 1) ctx.fillRect(cx - 3, y0 + 2, 6, cell / 2 - 2);
+            if (m & 2) ctx.fillRect(cx, cy - 3, cell / 2 - 2, 6);
+            if (m & 4) ctx.fillRect(cx - 3, cy, 6, cell / 2 - 2);
+            if (m & 8) ctx.fillRect(x0 + 2, cy - 3, cell / 2 - 2, 6);
+          }
         }
-        Font.draw(ctx, rDone ? 'OK!' : `${rSpec.sym} ${rSpec.label}`, 320, y - 3, '#0b1324', 1, 'center');
+        Font.draw(ctx, 'TAP TILE OR MOVE + A/SPACE TO ROTATE!', W / 2, 218, '#cce4ff', 1, 'center');
+      } else {
+        // Breaker Flip Sequence!
+        const showing = pz.showTimer > 0;
+        const flashIdx = showing ? pz.seq[Math.floor(pz.showElapsed / 0.55)] : -1;
+        Font.draw(ctx,
+          showing ? 'WATCH THE FLASHING BREAKERS...' : `FLIP SWITCH ${pz.stepIdx + 1}/${pz.seq.length}!`,
+          W / 2, 88, showing ? '#6be6ff' : '#3dff72', 1, 'center'
+        );
+        for (let i = 0; i < 4; i++) {
+          const sx = 132 + i * 56, sy = 112;
+          const spec = WIRE_COLORS[i];
+          const lit = showing && flashIdx === i && (pz.showElapsed % 0.55) < 0.36;
+          ctx.fillStyle = lit ? '#ffffff' : spec.hex;
+          ctx.fillRect(sx, sy, 46, 64);
+          if (!showing && i === pz.curSwitch) {
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.strokeRect(sx - 2, sy - 2, 50, 68); ctx.lineWidth = 1;
+          }
+          Font.draw(ctx, `${i + 1}`, sx + 23, sy + 18, '#0b1324', 2, 'center');
+          Font.draw(ctx, spec.label, sx + 23, sy + 46, '#0b1324', 1, 'center');
+        }
+        Font.draw(ctx, 'TAP SWITCHES OR LEFT/RIGHT + A/SPACE!', W / 2, 218, '#cce4ff', 1, 'center');
       }
-
-      Font.draw(ctx,
-        this.gamepadActive ? 'UP/DOWN: PICK COLOR - A/X: CONNECT!' : 'TAP MATCHING COLOR OR UP/DOWN + SPACE!',
-        W / 2, 214, '#cce4ff', 1, 'center'
-      );
     }
 
     renderHUD(ctx) {
@@ -1423,13 +1907,12 @@
           const spr = h < p1.hearts ? this.common.heart : this.common.heartEmpty;
           ctx.drawImage(spr.right, 8 + h * 11, 9);
         }
-        const lantTxt = p1.batteryTimer > 0 ? `SUPER:${Math.ceil(p1.batteryTimer)}S` : 'LANTERN';
-        Font.draw(ctx, lantTxt, 48, 9, p1.batteryTimer > 0 ? '#ffe866' : '#ffd13b', 1, 'left');
+        Font.draw(ctx, `PLUGS:${this.plugs}`, 48, 9, this.plugs > 0 ? '#ff4d5a' : '#9cb2db', 1, 'left');
       }
 
       const fixedN = this.boxes.filter((b) => b.fixed).length;
       const goalTxt = this.allLit ? 'ALL LIGHTS ON!' : `CIRCUITS ${fixedN}/${this.boxes.length}`;
-      Font.draw(ctx, goalTxt, 194, 9, this.allLit ? '#3dff72' : '#6be6ff', 1, 'center');
+      Font.draw(ctx, goalTxt, 198, 9, this.allLit ? '#3dff72' : '#6be6ff', 1, 'center');
 
       Font.draw(ctx, `STAGE ${this.stage}`, 308, 9, '#ffd13b', 1, 'center');
 
@@ -1444,7 +1927,6 @@
 
       Font.draw(ctx, padScore(this.score), W - 8, 9, '#ffffff', 1, 'right');
 
-      // Compact non-blocking top ribbon banner!
       if (this.bannerTimer > 0 && this.state === 'playing' && !this.puzzle) {
         const bw = Math.min(W - 32, Math.max(Font.measure(this.bannerText, 1) + 22, 180));
         const bx = Math.round((W - bw) / 2);
@@ -1466,13 +1948,14 @@
       ctx.strokeRect(37, 23, W - 74, H - 46);
 
       Font.draw(ctx, 'LIGHT THE NIGHT', W / 2, 36, '#ffd13b', 2, 'center', '#7a1219');
-      Font.draw(ctx, 'EXPLORE THE BLACKOUT BY LANTERN & FIX THE XMAS WIRES!', W / 2, 62, '#6be6ff', 1, 'center');
+      Font.draw(ctx, 'FIND FUSE PLUGS BY LANTERN & FIX EVERY XMAS CIRCUIT!', W / 2, 62, '#6be6ff', 1, 'center');
 
-      this.drawSprite(GameSprites.santa1, 128, 98, false, 1.5);
-      this.drawSprite(GameSprites.boxBroken, 182, 98, false, 1.4);
-      this.drawSprite(GameSprites.boxFixed, 234, 98, false, 1.4);
-      this.drawSprite(GameSprites.gremlin1, 286, 98, true, 1.4);
-      this.drawSprite(GameSprites.booShy, 336, 98, true, 1.4);
+      this.drawSprite(GameSprites.santa1, 110, 98, false, 1.5);
+      this.drawSprite(GameSprites.plug, 160, 98, false, 1.4);
+      this.drawSprite(GameSprites.boxBroken, 210, 98, false, 1.4);
+      this.drawSprite(GameSprites.gremlin1, 262, 98, true, 1.4);
+      this.drawSprite(GameSprites.imp1, 314, 98, true, 1.4);
+      this.drawSprite(GameSprites.stalker1, 366, 98, true, 1.4);
 
       const drawBtn = (x, y, w, lbl, active) => {
         ctx.fillStyle = active ? '#d92128' : '#1a294d';
@@ -1485,7 +1968,7 @@
       drawBtn(250, 134, 118, '2P + ELF [2]', this.numPlayers === 2);
 
       Font.draw(ctx,
-        this.gamepadActive ? 'MOVE/AIM LANTERN: STICK - A/X: FIX BOX - B/RB: ZAP DASH' : 'MOVE/AIM: WASD - SPACE/F: FIX BOX - SHIFT: ZAP DASH',
+        this.gamepadActive ? 'MOVE/LANTERN: STICK - A/X: FIX BOX - B/RB: ZAP DASH' : 'MOVE/LANTERN: WASD - SPACE/F: FIX BOX - SHIFT: ZAP DASH',
         W / 2, 168, '#dceaff', 1, 'center'
       );
 
@@ -1503,12 +1986,12 @@
       ctx.fillStyle = 'rgba(7, 12, 26, 0.8)';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#111d38';
-      ctx.fillRect(68, 62, W - 136, 146);
+      ctx.fillRect(62, 62, W - 124, 146);
       ctx.strokeStyle = '#ffd13b';
-      ctx.strokeRect(68.5, 62.5, W - 137, 145);
+      ctx.strokeRect(62.5, 62.5, W - 125, 145);
       Font.draw(ctx, 'PAUSED', W / 2, 76, '#ffd13b', 2, 'center');
-      Font.draw(ctx, 'FOLLOW SPARKING CABLES TO BROKEN JUNCTION BOXES!', W / 2, 110, '#6be6ff', 1, 'center');
-      Font.draw(ctx, 'SHINE YOUR LANTERN AT SHADOW BOOS TO FREEZE THEM!', W / 2, 126, '#ffe866', 1, 'center');
+      Font.draw(ctx, 'GATHER RED FUSE PLUGS BEFORE OPENING BREAKER BOXES!', W / 2, 110, '#6be6ff', 1, 'center');
+      Font.draw(ctx, 'FAILING BLOWS THE FUSE FOR 15S & ALERTS MONSTERS!', W / 2, 126, '#ff77a8', 1, 'center');
       Font.draw(ctx, this.gamepadActive ? '[A/START] RESUME - [X] RESTART - [B] TITLE' : '[P/SPACE] RESUME - [R] RESTART - [T] TITLE', W / 2, 158, '#ffffff', 1, 'center');
       Font.draw(ctx, `[M] MUTE - [B] MUSIC - [N] KNIT: ${this.knitMode.toUpperCase()}`, W / 2, 180, '#ffd13b', 1, 'center');
     }

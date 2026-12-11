@@ -169,6 +169,84 @@
       '.....xx.....',
     ]),
 
+    // Resident-Evil Style Holiday Fuse Plug Pickup!
+    plug: bake([
+      '..YY....YY..',
+      '..YY....YY..',
+      '.RRRRRRRRRR.',
+      '.RRRRWWWRRR.',
+      '.RRRRRRRRRR.',
+      '..rrrrrrrr..',
+      '....KKKK....',
+      '.....KK.....',
+    ]),
+
+    // Charred / Blown Smoking Breaker Box (15s Cooldown!)
+    boxBlown: bake([
+      '.xxxxxxxxxx.',
+      'xKKxKKKKxKKx',
+      'xKxxKKKKxxKx',
+      'xKKOOKKxxKKx',
+      'xKxxKKOOKKKx',
+      'xKKxxKKxxKKx',
+      'xKKKxxxxKKKx',
+      'xKKxKKKKxKKx',
+      '.xxxxxxxxxx.',
+      '....xxxx....',
+    ]),
+
+    // NEW ENEMY #3: Wire-Snapper Imp (crimson-orange gremlin that snatches loose Fuse Plugs!)
+    imp1: bake([
+      '.O........O.',
+      '..OO....OO..',
+      '..RRRRRRRR..',
+      '.RRYYRRYYRR.',
+      '.RRRRRRRRRR.',
+      '.ArrWWWWrrA.',
+      '..rRRRRRRr..',
+      '..rr....rr..',
+      '.KK......KK.',
+      '............',
+    ]),
+    imp2: bake([
+      '..O......O..',
+      '...OO..OO...',
+      '..RRRRRRRR..',
+      '.RRYYRRYYRR.',
+      '.RRRRRRRRRR.',
+      '..rrWWWWrr..',
+      '.ArRRRRRRrA.',
+      '...rr..rr...',
+      '..KK....KK..',
+      '............',
+    ]),
+
+    // NEW ENEMY #4: Frost Stalker (dark amber-eyed hound that rushes toward noise & blown fuses!)
+    stalker1: bake([
+      '........xx..',
+      '.......xXXx.',
+      '..x...xXYYx.',
+      '.xx..xXXXXx.',
+      '..xXXXXXXXX.',
+      '..xXXKKKXX..',
+      '..xx....xx..',
+      '.x........x.',
+      '............',
+      '............',
+    ]),
+    stalker2: bake([
+      '........xx..',
+      '.......xXXx.',
+      '...x..xXYYx.',
+      '..xx.xXXXXx.',
+      '..xXXXXXXXX.',
+      '..xXXKKKXX..',
+      '...xx..xx...',
+      '..x......x..',
+      '............',
+      '............',
+    ]),
+
     // Unlit vs Festively Lit Village Christmas Tree!
     treeDark: bake([
       '.....xx.....',

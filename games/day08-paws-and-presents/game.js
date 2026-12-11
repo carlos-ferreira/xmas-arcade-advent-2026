@@ -31,26 +31,26 @@
   const BIOMES = [
     {
       name: 'SNOWY SUBURB HEDGES',
-      floorA: '#dceeff', floorB: '#cfe4f7',
-      wallMain: '#186b35', wallTop: '#26944b', wallSnow: '#f7fbff', wallDark: '#0e4220',
+      floorA: '#1c2e4d', floorB: '#22375c',
+      wallMain: '#1b7a3d', wallTop: '#2db55b', wallSnow: '#f7fbff', wallDark: '#0b2e17',
       bgm: 'jingleArcade', iceCount: 2,
     },
     {
       name: 'FROZEN COURTYARD',
-      floorA: '#cde9ff', floorB: '#bde0fa',
-      wallMain: '#285a8f', wallTop: '#4583c2', wallSnow: '#eef8ff', wallDark: '#173659',
+      floorA: '#152847', floorB: '#1b3259',
+      wallMain: '#3270b3', wallTop: '#58a0e6', wallSnow: '#eef8ff', wallDark: '#102642',
       bgm: 'rooftopDash', iceCount: 5,
     },
     {
       name: 'GRAND ESTATE MAZE',
-      floorA: '#e4e8f5', floorB: '#d5dcf0',
-      wallMain: '#8f252c', wallTop: '#bd3942', wallSnow: '#fff6e8', wallDark: '#571217',
+      floorA: '#261b33', floorB: '#302240',
+      wallMain: '#a62932', wallTop: '#d6404b', wallSnow: '#fff6e8', wallDark: '#470c11',
       bgm: 'stealthSpy', iceCount: 3,
     },
     {
       name: 'TOY SHOP WAREHOUSE',
-      floorA: '#eadbc8', floorB: '#decbb3',
-      wallMain: '#7d4926', wallTop: '#a86536', wallSnow: '#ffd13b', wallDark: '#4d2a13',
+      floorA: '#2b1e16', floorB: '#36261c',
+      wallMain: '#8f532a', wallTop: '#bd723e', wallSnow: '#ffd13b', wallDark: '#42210d',
       bgm: 'survivorBlitz', iceCount: 4,
     },
   ];
@@ -1461,12 +1461,17 @@
               ctx.fillRect(px + 6, py + 6, 3, 2);
             }
           } else {
-            // Walkable snowy cobblestone lane
+            // Walkable moonlit cobblestone corridor (high contrast against snow walls, bones & characters!)
             const isIce = this.iceTiles.has(`${tx},${ty}`);
-            ctx.fillStyle = isIce ? '#8ce4ff' : ((tx + ty) % 2 === 0 ? b.floorA : b.floorB);
+            ctx.fillStyle = isIce ? '#3db5e6' : ((tx + ty) % 2 === 0 ? b.floorA : b.floorB);
             ctx.fillRect(px, py, TILE, TILE);
+            // Crisp drop-shadow cast from wall directly above!
+            if (ty > 0 && this.grid[ty - 1][tx] === 1) {
+              ctx.fillStyle = 'rgba(5, 10, 22, 0.36)';
+              ctx.fillRect(px, py, TILE, 3);
+            }
             if (isIce) {
-              ctx.fillStyle = '#e6fbff';
+              ctx.fillStyle = '#d6f7ff';
               ctx.fillRect(px + 2, py + 3, 6, 2);
               ctx.fillRect(px + 9, py + 10, 5, 2);
             }
@@ -1477,12 +1482,14 @@
       // Highlight Santa's Sleigh Porch at spawn!
       const spx = OFF_X + this.spawnTile.tx * TILE;
       const spy = OFF_Y + this.spawnTile.ty * TILE;
-      ctx.fillStyle = this.phase === 'getaway' && Math.floor(this.tick / 10) % 2 === 0 ? 'rgba(61, 255, 114, 0.45)' : 'rgba(255, 209, 59, 0.22)';
+      ctx.fillStyle = this.phase === 'getaway' && Math.floor(this.tick / 10) % 2 === 0 ? 'rgba(61, 255, 114, 0.55)' : 'rgba(255, 209, 59, 0.28)';
       ctx.fillRect(spx - TILE, spy, TILE * 3, TILE);
+      ctx.strokeStyle = this.phase === 'getaway' ? '#3dff72' : 'rgba(255, 209, 59, 0.65)';
+      ctx.strokeRect(spx - TILE + 0.5, spy + 0.5, TILE * 3 - 1, TILE - 1);
 
-      // Footprints (Beagle scent trail!)
+      // Footprints (Beagle scent trail — glowing pale frost dots on dark corridor!)
       for (const fp of this.footprints) {
-        ctx.fillStyle = `rgba(110, 150, 200, ${clamp(fp.life / 5.5, 0, 0.65)})`;
+        ctx.fillStyle = `rgba(170, 220, 255, ${clamp(fp.life / 5.5, 0, 0.65)})`;
         ctx.fillRect(Math.round(OFF_X + fp.x - 1), Math.round(OFF_Y + fp.y + 3), 2, 2);
       }
 
@@ -1518,17 +1525,22 @@
         if (tr.state === 'lit' || tr.state === 'gold') {
           const isGold = tr.state === 'gold';
           const pulse = Math.sin(this.tick * 0.22) * 1.5;
-          ctx.strokeStyle = isGold ? '#ffd13b' : '#3dff72';
-          ctx.lineWidth = 1;
+          ctx.fillStyle = isGold ? 'rgba(255, 209, 59, 0.28)' : 'rgba(61, 255, 114, 0.24)';
           ctx.beginPath();
-          ctx.arc(cx, cy, 7 + pulse * 0.5, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 8 + pulse * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = isGold ? '#ffd13b' : '#3dff72';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8 + pulse * 0.5, 0, Math.PI * 2);
           ctx.stroke();
-          this.drawSprite(isGold ? GameSprites.treeGold : GameSprites.treeLit, cx, cy - 1, false, 1);
-          // Tiny bobbing arrow marker above lit tree!
-          const ay = Math.round(cy - 10 + pulse);
+          ctx.lineWidth = 1;
+          this.drawSprite(isGold ? GameSprites.treeGold : GameSprites.treeLit, cx, cy - 1, false, 1.12);
+          // Bold bobbing arrow marker above lit tree!
+          const ay = Math.round(cy - 11 + pulse);
           ctx.fillStyle = isGold ? '#ffd13b' : '#ff4d5a';
-          ctx.fillRect(cx - 2, ay - 2, 4, 2);
-          ctx.fillRect(cx - 1, ay, 2, 1);
+          ctx.fillRect(cx - 3, ay - 2, 6, 2);
+          ctx.fillRect(cx - 1, ay, 2, 2);
         } else if (tr.state === 'done') {
           this.drawSprite(GameSprites.treeDone, cx, cy, false, 1);
         }
@@ -1546,26 +1558,34 @@
     }
 
     renderEntities(ctx) {
-      // Pickups on floor
+      // Pickups on floor (with glowing high-contrast halo rings!)
       for (const pk of this.pickups) {
         if (pk.taken) continue;
         const cx = OFF_X + pk.x, cy = OFF_Y + pk.y + Math.sin(this.tick * 0.14 + pk.tx) * 1.2;
+        const glow = pk.type === 'ball' ? 'rgba(200, 255, 46, 0.34)'
+          : pk.type === 'turkey' ? 'rgba(255, 159, 67, 0.36)'
+            : pk.type === 'cocoa' ? 'rgba(255, 119, 168, 0.34)'
+              : 'rgba(255, 255, 255, 0.22)';
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(cx, OFF_Y + pk.y, 6.5, 0, Math.PI * 2); ctx.fill();
         const spr = pk.type === 'ball' ? GameSprites.ball
           : pk.type === 'turkey' ? GameSprites.turkey
             : pk.type === 'cocoa' ? this.common.cocoa
               : GameSprites.bone;
-        this.drawSprite(spr, cx, cy, false, 1);
+        this.drawSprite(spr, cx, cy, false, 1.15);
       }
 
       // Dropped Bones, Bouncing Squeaky Balls & Turkey Legs!
       for (const it of this.droppedItems) {
         const cx = OFF_X + it.x, cy = OFF_Y + it.y;
+        ctx.fillStyle = it.type === 'ball' ? 'rgba(200, 255, 46, 0.32)' : 'rgba(255, 255, 255, 0.22)';
+        ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
         if (it.type === 'ball') {
-          ctx.strokeStyle = 'rgba(200, 255, 46, 0.55)';
+          ctx.strokeStyle = 'rgba(200, 255, 46, 0.65)';
           ctx.beginPath(); ctx.arc(cx, cy, 5 + (this.tick % 12), 0, Math.PI * 2); ctx.stroke();
         }
         const spr = it.type === 'ball' ? GameSprites.ball : it.type === 'turkey' ? GameSprites.turkey : GameSprites.bone;
-        this.drawSprite(spr, cx, cy, false, 1);
+        this.drawSprite(spr, cx, cy, false, 1.15);
       }
 
       // Guard Dogs & Mega St. Bernard!
@@ -1576,6 +1596,10 @@
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(cx, cy, (1 - d.barkWave) * 44 + 8, 0, Math.PI * 2); ctx.stroke();
         }
+        // Soft ground shadow + subtle danger aura on active chasing dogs!
+        ctx.fillStyle = d.state === 'munch' ? 'rgba(255, 119, 168, 0.26)' : d.state === 'sleep' ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 77, 90, 0.28)';
+        ctx.beginPath(); ctx.arc(cx, cy + 2, d.isBoss ? 10 : 6.8, 0, Math.PI * 2); ctx.fill();
+
         const f = Math.floor(d.animTime * 8) % 2 === 0;
         let spr = f ? GameSprites.beagle1 : GameSprites.beagle2;
         if (d.breed === 'greyhound') spr = f ? GameSprites.greyhound1 : GameSprites.greyhound2;
@@ -1583,7 +1607,7 @@
         else if (d.breed === 'pug') spr = f ? GameSprites.pug1 : GameSprites.pug2;
         else if (d.breed === 'stBernard') spr = f ? GameSprites.stBernard1 : GameSprites.stBernard2;
 
-        const scale = d.isBoss ? 1.35 : 1;
+        const scale = d.isBoss ? 1.45 : 1.15;
         this.drawSprite(spr, cx, cy, d.facing < 0, scale);
 
         // Hilarious Dog Status Bubbles!
@@ -1598,20 +1622,22 @@
         }
       }
 
-      // Players (P1 Santa & P2 Elf!)
+      // Players (P1 Santa & P2 Elf — crisp bright spotlight ring so you never lose track of Santa!)
       for (const p of this.players) {
         if (!p.alive) continue;
         if (p.invuln > 0 && Math.floor(this.tick / 4) % 2 === 0) continue;
         const cx = OFF_X + p.x, cy = OFF_Y + p.y;
+        ctx.fillStyle = p.isElf ? 'rgba(61, 255, 114, 0.28)' : 'rgba(255, 209, 59, 0.30)';
+        ctx.beginPath(); ctx.arc(cx, cy + 2, 7.5, 0, Math.PI * 2); ctx.fill();
         const f = Math.floor(p.animTime * 9) % 2 === 0;
         const spr = p.isElf
           ? (f ? GameSprites.elf1 : GameSprites.elf2)
           : (f ? GameSprites.santa1 : GameSprites.santa2);
         if (p.dashTimer > 0) {
-          ctx.fillStyle = 'rgba(107, 230, 255, 0.35)';
-          ctx.fillRect(Math.round(cx - 7), Math.round(cy - 7), 14, 14);
+          ctx.fillStyle = 'rgba(107, 230, 255, 0.45)';
+          ctx.fillRect(Math.round(cx - 8), Math.round(cy - 8), 16, 16);
         }
-        this.drawSprite(spr, cx, cy - 1, p.facingX < 0, 1);
+        this.drawSprite(spr, cx, cy - 1, p.facingX < 0, 1.15);
         if (p.dogpiled > 0) {
           ctx.strokeStyle = '#ff77a8';
           ctx.strokeRect(Math.round(cx - 8), Math.round(cy - 8), 16, 16);

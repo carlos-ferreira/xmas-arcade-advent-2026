@@ -72,6 +72,17 @@
           ],
         },
       ],
+      guide: {
+        goal: 'Freeze runaway fast-food enemies into giant snowballs, then kick or bat them to bowl across the arena and beat every Mega Food Boss!',
+        items: [
+          { icon: 'frost', color: '#6be6ff', name: 'Rapid Frost Crystal', desc: 'Super-fast snowball machine-gun blasts!' },
+          { icon: 'cocoa', color: '#ff7b3b', name: 'Hot Cocoa Speed', desc: 'Move faster with super-chilled frost shots!' },
+          { icon: 'star', color: '#ffd13b', name: 'Candy Star', desc: 'Temporary invincibility — plow right through enemies!' },
+          { icon: 'gift', color: '#ff4d5a', name: 'Bonus Presents', desc: 'Big combo score drops after bowling enemies!' },
+          { icon: 'boss', color: '#ff9f43', name: 'Mega Food Bosses', desc: 'Every 2nd stage features a giant crowned boss!' },
+        ],
+        controls: 'Move &amp; Climb Ladders &bull; Tap or Hold Attack to Freeze &bull; Walk into a Snowball to Kick!',
+      },
       createGame(canvas, shell) {
         return new window.BackupClausGame(canvas, shell);
       },

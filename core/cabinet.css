@@ -773,3 +773,208 @@ body.fullscreen-view .action-cluster {
   pointer-events: auto;
   opacity: 0.72;
 }
+
+/* ===== HOW TO PLAY & ITEMS BRIEFING MODAL ===== */
+.guide-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: rgba(5, 10, 22, 0.86);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.guide-backdrop.open {
+  display: flex;
+}
+
+.guide-card {
+  width: min(760px, 96vw);
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: linear-gradient(180deg, #152342 0%, #0d162b 100%);
+  border: 2.5px solid var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.78);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.guide-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+}
+
+.guide-title {
+  font-size: clamp(1.1rem, 2.8vw, 1.55rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  line-height: 1.15;
+}
+
+.guide-close {
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #1b2c52;
+  border: 1.5px solid #4d69a3;
+  color: var(--white);
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.guide-goal {
+  font-size: clamp(0.84rem, 1.9vw, 0.98rem);
+  line-height: 1.4;
+  color: #e6f2ff;
+  background: rgba(10, 18, 36, 0.65);
+  border-left: 4px solid var(--green);
+  padding: 8px 11px;
+  border-radius: 6px;
+}
+
+.guide-section-lbl {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #9cb6e6;
+}
+
+.guide-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.guide-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  background: rgba(10, 18, 36, 0.78);
+  border: 1.5px solid color-mix(in srgb, var(--item-col, #ffd13b) 45%, #2a3a5e);
+  border-radius: 9px;
+}
+
+.guide-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.guide-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.guide-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.guide-item-copy strong {
+  font-size: 0.8rem;
+  color: var(--item-col, var(--gold));
+  line-height: 1.2;
+}
+
+.guide-item-copy span {
+  font-size: 0.73rem;
+  color: #d2e2fa;
+  line-height: 1.25;
+}
+
+.guide-controls {
+  font-size: 0.76rem;
+  color: #b7cceb;
+  text-align: center;
+  padding: 5px 8px;
+  background: rgba(16, 28, 56, 0.7);
+  border-radius: 6px;
+}
+
+.guide-play-btn {
+  appearance: none;
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #25c452 0%, #168c37 100%);
+  border: 2px solid var(--gold);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #0d5420;
+}
+
+.guide-play-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 3px 0 #0d5420;
+}
+
+/* Compact 3-column layout for iPhone landscape so it fits cleanly with zero wasted height! */
+@media (max-height: 460px) and (orientation: landscape) {
+  .guide-card {
+    gap: 6px;
+    padding: 9px 12px;
+  }
+  .guide-goal {
+    padding: 5px 9px;
+    font-size: 0.78rem;
+  }
+  .guide-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .guide-item {
+    padding: 5px 7px;
+    gap: 7px;
+  }
+  .guide-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .guide-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+  .guide-item-copy strong { font-size: 0.72rem; }
+  .guide-item-copy span { font-size: 0.66rem; }
+  .guide-controls { font-size: 0.68rem; padding: 3px 6px; }
+  .guide-play-btn { padding: 8px 12px; font-size: 0.85rem; }
+}
+
+@media (max-width: 520px) and (orientation: portrait) {
+  .guide-items {
+    grid-template-columns: 1fr;
+  }
+}

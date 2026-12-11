@@ -71,6 +71,16 @@
           ],
         },
       ],
+      guide: {
+        goal: 'Sprint across snowy midnight rooftops, double-jump over gaps, duck under garlands, and drop presents down glowing brick chimneys!',
+        items: [
+          { icon: 'chimney', color: '#ff4d5a', name: 'Glowing Chimneys', desc: 'Toss a present inside to build up to a 10X Streak!' },
+          { icon: 'cocoa', color: '#ff9f43', name: 'Hot Cocoa Shield', desc: 'Protects Santa from a rooftop obstacle crash!' },
+          { icon: 'star', color: '#ffd13b', name: 'Golden Bells', desc: 'Activates Sleigh Glide to soar over hazards!' },
+          { icon: 'cane', color: '#ff77a8', name: 'Candy Canes', desc: 'Collect rooftop arcs for huge bonus points!' },
+        ],
+        controls: 'Tap Jump (twice for Double Jump!) &bull; Hold Down to Slide &bull; Press Toss over Chimneys!',
+      },
       createGame(canvas, shell) {
         return new window.RooftopRushGame(canvas, shell);
       },

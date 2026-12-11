@@ -77,6 +77,18 @@
           ],
         },
       ],
+      guide: {
+        goal: 'Sneak through multi-floor homes, drop presents under every Christmas Tree, then escape back out the glowing Chimney unseen!',
+        items: [
+          { icon: 'cookie', color: '#ffd13b', name: 'Toss Cookie', desc: 'Lures guard dogs &amp; patrols away from your path!' },
+          { icon: 'zap', color: '#6be6ff', name: 'EMP Ornament', desc: 'Disables security cameras &amp; laser beams!' },
+          { icon: 'smoke', color: '#cfe4f7', name: 'Snow Smoke', desc: 'Instant stealth cloud to slip past cones!' },
+          { icon: 'fuse', color: '#3dff72', name: 'Fuse Box &amp; Doors', desc: 'Cut house lights or close doors to block vision!' },
+          { icon: 'hide', color: '#ff77a8', name: 'Crouch &amp; Hide', desc: 'Duck behind couches &amp; tiptoe over squeaky floors!' },
+          { icon: 'chimney', color: '#ff4d5a', name: 'Exfil Chimney', desc: 'Glows green after all trees are delivered!' },
+        ],
+        controls: 'Move &amp; Climb Stairs &bull; Hold Down to Hide &bull; Press Gadget to Toss Cookie / EMP / Smoke!',
+      },
       createGame(canvas, shell) {
         return new window.SilentNightGame(canvas, shell);
       },

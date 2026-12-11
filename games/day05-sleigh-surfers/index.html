@@ -71,6 +71,18 @@
           ],
         },
       ],
+      guide: {
+        goal: 'Surf 3 snowy express lanes on Santa&rsquo;s sleigh — hop hurdles, duck under garlands, ride Yellow Ramps onto train roofs, and outrun the Yeti!',
+        items: [
+          { icon: 'shield', color: '#6be6ff', name: 'Magic Sleigh Shield', desc: 'Activate (or double-tap) to SMASH straight through trains!' },
+          { icon: 'magnet', color: '#ff4d5a', name: 'Candy Magnet', desc: 'Pulls golden cookies from all 3 lanes to you!' },
+          { icon: 'jetpack', color: '#ff9f43', name: 'Sleigh Jetpack', desc: 'Blast into the sky for rainbow cookie trails!' },
+          { icon: 'boots', color: '#3dff72', name: 'Super Spring Boots', desc: 'Giant jumps straight over hurdles and trains!' },
+          { icon: 'star', color: '#ffd13b', name: '2X Score Star', desc: 'Doubles all distance &amp; cookie points!' },
+          { icon: 'cookie', color: '#ffe46b', name: 'Golden Cookies', desc: 'Every 30 cookies earns a free Magic Sleigh Shield!' },
+        ],
+        controls: 'Left/Right (or Swipe): Switch Lane &bull; Up/A: Jump &bull; Down/B: Duck or Fast-Slam &bull; X/F: Shield!',
+      },
       createGame(canvas, shell) {
         return new window.SleighSurfersGame(canvas, shell);
       },

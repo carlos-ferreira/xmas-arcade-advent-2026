@@ -259,6 +259,13 @@
         mgr.prevPadSnapshots.set(e.key, e.snap);
       }
 
+      // While a Shell modal (e.g. How-To-Play Guide) is open, keep prevPadSnapshots synced
+      // so closing never misfires, but mute padStates for the underlying game!
+      if (global.XmasInput && global.XmasInput.modalActive) {
+        mgr.padStates[0] = null;
+        mgr.padStates[1] = null;
+      }
+
       return mgr.padStates;
     };
 
@@ -297,6 +304,7 @@
     };
 
     global.addEventListener('keydown', (e) => {
+      if (global.XmasInput && global.XmasInput.modalActive) return;
       if (PREVENT_KEYS.has(e.code)) e.preventDefault();
       if (e.repeat) return;
       if (Audio) Audio.unlock();
@@ -341,5 +349,5 @@
     return mgr;
   }
 
-  global.XmasInput = { create: createInputManager };
+  global.XmasInput = { create: createInputManager, modalActive: false };
 })(window);

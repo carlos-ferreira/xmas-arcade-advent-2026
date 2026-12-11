@@ -74,6 +74,18 @@
           ],
         },
       ],
+      guide: {
+        goal: 'Surf 3 true-3D snowy express lanes — hop candy hurdles, duck garland arches, ride glowing Yellow Ramps onto train roofs, and outrun the Yeti!',
+        items: [
+          { icon: 'shield', color: '#6be6ff', name: 'Magic Sleigh Shield', desc: 'Press Shield (or double-tap) to SMASH right through trains!' },
+          { icon: 'magnet', color: '#ff4d5a', name: 'Candy Magnet', desc: 'Pulls spinning 3D cookies from all 3 lanes!' },
+          { icon: 'jetpack', color: '#ff9f43', name: 'Sleigh Jetpack', desc: 'Soar high over trains through sky cookie trails!' },
+          { icon: 'boots', color: '#3dff72', name: 'Super Spring Boots', desc: 'Huge leaps right onto train roofs &amp; over hurdles!' },
+          { icon: 'cocoa', color: '#ff77a8', name: 'Hot Cocoa Heal', desc: 'Restores +1 lost heart when it appears!' },
+          { icon: 'star', color: '#ffd13b', name: '2X Star &amp; Cookies', desc: 'Doubles points; every 20 cookies adds +1 Shield!' },
+        ],
+        controls: 'Left/Right (or Swipe): Lane &bull; Up/A: Jump &bull; Down/B: Duck / Fast-Slam &bull; X/F: Shield!',
+      },
       createGame(canvas, shell) {
         return new window.SleighSurfers3DGame(canvas, shell);
       },

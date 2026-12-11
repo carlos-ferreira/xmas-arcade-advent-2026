@@ -74,6 +74,18 @@
           ],
         },
       ],
+      guide: {
+        goal: 'Run &amp; jump through endless 2.5D holiday worlds, bash ? Gift Blocks, crush Mega Bosses at checkpoints, and grab the Christmas Flagpole!',
+        items: [
+          { icon: 'qblock', color: '#ffd13b', name: '? Gift Blocks', desc: 'Headbutt from below for power-ups &amp; bonus coins!' },
+          { icon: 'mushroom', color: '#ff4d5a', name: 'Super Big Santa', desc: 'Smash brick blocks &amp; take an extra hit safely!' },
+          { icon: 'fire', color: '#ff9f43', name: 'Peppermint Fire', desc: 'Throw bouncing fireballs at enemies &amp; Mega Bosses!' },
+          { icon: 'star', color: '#6be6ff', name: 'Christmas Star', desc: 'Rainbow invincibility + turbo sprint speed!' },
+          { icon: 'pound', color: '#3dff72', name: 'Ground Pound', desc: 'Press Down in mid-air to smash bricks &amp; deal 2X Boss DMG!' },
+          { icon: 'shell', color: '#ff77a8', name: 'Nutcracker Shell', desc: 'Stomp Koopas into shells &amp; kick to bowl enemies!' },
+        ],
+        controls: 'Move Left/Right &bull; Hold Jump Higher &bull; Hold Fire to Sprint/Shoot &bull; Down in Air: Ground Pound!',
+      },
       createGame(canvas, shell) {
         return new window.SuperSantaBrosGame(canvas, shell);
       },

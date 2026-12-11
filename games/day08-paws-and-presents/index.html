@@ -69,6 +69,18 @@
           ],
         },
       ],
+      guide: {
+        goal: 'Deliver presents to every glowing Christmas Tree in a random neighborhood maze, stall chasing dogs with treats, then sprint to your Getaway Sleigh!',
+        items: [
+          { icon: 'bone', color: '#f7f8fc', name: 'Dog Bone', desc: 'Drop behind you — chasing dogs stop 5s to munch!' },
+          { icon: 'ball', color: '#c8ff2e', name: 'Squeaky Ball', desc: 'Toss down a hallway to lure ALL nearby dogs away!' },
+          { icon: 'turkey', color: '#ff9f43', name: 'Giant Turkey Leg', desc: 'Puts the Stage 3 Mega St. Bernard into an 8s nap!' },
+          { icon: 'chimney', color: '#6be6ff', name: 'Warp Chimneys', desc: 'Matching colors teleport Santa across the maze!' },
+          { icon: 'gate', color: '#ffd13b', name: 'Yard Gates &amp; Ice', desc: 'Gates slam behind you to BONK dogs; ice boosts speed!' },
+          { icon: 'tree', color: '#3dff72', name: 'Gold Express Tree', desc: 'Deliver fast for 3X points + a free Squeaky Ball!' },
+        ],
+        controls: 'Move Maze &bull; Drop/Toss (Space / A / X): Bone or Toy &bull; Dash (Shift / B / RB): Turbo Cocoa Burst!',
+      },
       createGame(canvas, shell) {
         return new window.PawsPresentsGame(canvas, shell);
       },

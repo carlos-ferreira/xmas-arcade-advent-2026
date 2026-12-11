@@ -71,6 +71,18 @@
           ],
         },
       ],
+      guide: {
+        goal: 'Hold Fire to auto-aim your festive machine gun, Dash through enemy bullets, stack elemental combos, and defeat escalating Mega Bosses!',
+        items: [
+          { icon: 'frost', color: '#6be6ff', name: 'Ice / Fire / Zap', desc: 'Mix elements for Steam Shatter, Super Zap &amp; Overload!' },
+          { icon: 'crate', color: '#ffd13b', name: 'Weapon Drops', desc: 'Swap into Ice Shotgun, Flame Jet, Zapper or Minigun!' },
+          { icon: 'star', color: '#3dff72', name: 'XP Candy Gems', desc: 'Fill the bar to pick juicy Level-Up cards!' },
+          { icon: 'cocoa', color: '#ff4d5a', name: 'Hot Cocoa &amp; Hearts', desc: 'Restores health right in the middle of battle!' },
+          { icon: 'gift', color: '#ff9f43', name: 'Supply Drops', desc: 'Follow the arrow &amp; smash crates for bonus loot!' },
+          { icon: 'boss', color: '#ff77a8', name: 'Mega Boss Waves', desc: 'Dodge red charge lines &amp; watch for Rage Phases!' },
+        ],
+        controls: 'Move to Dodge &bull; Hold Fire to Auto-Aim Shoot &bull; Tap Dash for Invincible Dodge!',
+      },
       createGame(canvas, shell) {
         return new window.SantaSurvivorsGame(canvas, shell);
       },

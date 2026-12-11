@@ -76,6 +76,15 @@
       path: 'games/day08-paws-and-presents/index.html',
       players: '1-2P',
     },
+    9: {
+      id: 'light-the-night',
+      title: 'LIGHT THE NIGHT',
+      genre: 'BLACKOUT LANTERN & WIRE FIXER',
+      accent: '#ffe866',
+      icon: 'LANTERN',
+      path: 'games/day09-light-the-night/index.html',
+      players: '1-2P',
+    },
   };
 
   const DAYS = [];

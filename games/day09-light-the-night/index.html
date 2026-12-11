@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Xmas Arcade" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="../../steam-art/icon.png" />
+  <title>DAY 09: LIGHT THE NIGHT — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c1528'/%3E%3Ccircle cx='8' cy='7' r='4.5' fill='%23ffe866'/%3E%3Crect x='6' y='11' width='4' height='3' fill='%239aa8c2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'light-the-night',
+      title: 'LIGHT THE NIGHT',
+      subtitle: 'DAY 09 &bull; BLACKOUT LANTERN &amp; XMAS WIRE FIXER &bull; 1P / 2P CO-OP',
+      touchPrimary: { action: 'fix', label: 'FIX', sub: 'WIRES' },
+      touchJump: { action: 'dash', label: 'ZAP', sub: 'DASH' },
+      mobileTip: 'Follow sparking cables by lantern light! Tap FIX at sparking breaker boxes, then tap matching colored wires!',
+      deckStrip: [
+        ['STICK / D-PAD', 'Move &amp; Aim Lantern'],
+        ['A / X / RT', 'Fix Breaker Box / Connect Wire'],
+        ['B / Y / RB', 'Static Zap Dash'],
+        ['MENU', 'Pause'],
+        ['2P PAD', 'Press Start to Join'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Santa Electrician',
+          lines: [
+            'Move &amp; Aim Lantern: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <em>(Solo also supports Arrows)</em>',
+            'Fix Junction Box / Snap Wires: <kbd>Space</kbd>, <kbd>F</kbd>, or <kbd>X</kbd>',
+            'Static Zap Dash (stuns Gremlins!): <kbd>L-Shift</kbd> or <kbd>E</kbd>',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Elf Electrician (Co-op!)',
+          lines: [
+            'Move &amp; Aim Lantern: <kbd>&uarr;</kbd><kbd>&larr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd> &bull; Zap Dash: <kbd>R-Shift</kbd>',
+            'Fix Box / Snap Wires: <kbd>K</kbd> or <kbd>L</kbd> (also drops in anytime!)',
+            'Shine your lantern on <strong>Shadow Boos</strong> to guard your partner while wiring!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'Restore Every Circuit!',
+          lines: [
+            'Every fixed box turns that whole zone&rsquo;s Christmas lights <strong>PERMANENTLY ON</strong> and banishes dark monsters!',
+            'Fix ALL boxes to illuminate the entire village and blast the holiday music!',
+          ],
+        },
+      ],
+      guide: {
+        goal: 'Start in a full holiday blackout with only Santa&rsquo;s Lantern — follow sparking cables to every broken breaker box, match the colored wires, and turn the Christmas lights permanently ON!',
+        items: [
+          { icon: 'fuse', color: '#3dff72', name: 'Junction Boxes', desc: 'Press FIX nearby &amp; connect matching colored wires to light the whole zone forever!' },
+          { icon: 'star', color: '#ffe866', name: 'Santa&rsquo;s Lantern', desc: 'Aims where you face &amp; freezes Shadow Boos shyly in their tracks!' },
+          { icon: 'zap', color: '#6be6ff', name: 'Static Zap Dash', desc: 'Dash burst that stuns nearby Spark Gremlins for 2.8s!' },
+          { icon: 'fire', color: '#ff9f43', name: 'Lantern Battery Bulb', desc: 'Super-charges your lantern reach &amp; brightness for 11s!' },
+          { icon: 'cocoa', color: '#ff77a8', name: 'Hot Cocoa', desc: 'Heals +1 heart &amp; instantly refreshes your Zap Dash!' },
+          { icon: 'tree', color: '#ffd13b', name: 'Village Tree Finale', desc: 'Fix all circuits to light up the whole map &amp; trigger festive music!' },
+        ],
+        controls: 'Move &amp; Aim Lantern &bull; FIX (Space / A / Tap): Open Box &amp; Match Wires &bull; ZAP (Shift / B / RB): Stun Dash!',
+      },
+      createGame(canvas, shell) {
+        return new window.LightTheNightGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

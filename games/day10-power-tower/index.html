@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Xmas Arcade" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="../../steam-art/icon.png" />
+  <title>DAY 10: POWER TOWER — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c1528'/%3E%3Cpolygon points='9,1 3,9 8,9 7,15 13,7 8,7' fill='%23ffe866'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="sprites.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'power-tower',
+      title: 'POWER TOWER',
+      subtitle: 'DAY 10 &bull; SIDE-VIEW POWERED ACTION ADVENTURE &bull; 1P / 2P CO-OP',
+      touchPrimary: { action: 'fire', label: 'BLAST', sub: 'HOLD' },
+      touchJump: { action: 'jump', label: 'JUMP', sub: 'TAP' },
+      touchPills: [
+        { action: 'fix', label: 'FIX BOX' },
+        { action: 'dash', label: 'ZAP DASH' },
+      ],
+      mobileTip: 'Grab the Flashlight first! Blast monsters into kickable snowballs, grab Green Plugs &amp; tap FIX BOX to power elevators &amp; other rooms!',
+      deckStrip: [
+        ['STICK / D-PAD', 'Move, Climb &amp; Steer Lifts'],
+        ['A', 'Jump'],
+        ['X / RT', 'Frost-Spark Blaster'],
+        ['Y', 'Fix Breaker Box'],
+        ['B / RB', 'Zap Dash'],
+        ['2P PAD', 'Press Start to Join'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Santa Electrician',
+          lines: [
+            'Move &amp; Climb Ladders: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <em>(Solo also Arrows)</em> &bull; Jump: <kbd>Space</kbd> / <kbd>W</kbd>',
+            'Frost-Spark Blaster (freeze &amp; kick!): <kbd>F</kbd>, <kbd>X</kbd>, or <kbd>J</kbd>',
+            'Fix Breaker Box: <kbd>E</kbd> / <kbd>Enter</kbd> &bull; Zap Dash: <kbd>L-Shift</kbd>',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Elf Co-op (Drop-in Anytime!)',
+          lines: [
+            'Move &amp; Jump: <kbd>&larr;</kbd><kbd>&rarr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd> &bull; Blast: <kbd>K</kbd> / <kbd>L</kbd>',
+            'Fix Breaker: <kbd>Enter</kbd> / <kbd>O</kbd> &bull; Zap Dash: <kbd>R-Shift</kbd>',
+            'Team up to cover dark rooms, bowl frozen monsters &amp; take down Penthouse Bosses!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'Cross-Room Power Chains!',
+          lines: [
+            'Grab the <strong>Flashlight</strong> &amp; <strong>Batteries</strong> to explore dark floors, then fix Breakers to watch lightning race into <em>other rooms</em>!',
+            'Power wakes up <strong>Dead Elevators</strong>, opens <strong>Blast Doors</strong>, and energizes <strong>Spring Pads</strong> &amp; <strong>Floor Zappers</strong>!',
+          ],
+        },
+      ],
+      guide: {
+        goal: 'Grab the Flashlight, blast &amp; bowl monsters across a 6-room tower, and fix Breaker Boxes to send lightning into OTHER rooms — waking up Elevators, Blast Doors, Traps &amp; the Penthouse Boss!',
+        items: [
+          { icon: 'star', color: '#ffe866', name: 'Flashlight &amp; Batteries', desc: 'Grab the Flashlight in Room 1 to explore dark floors &amp; freeze Shadow Boos!' },
+          { icon: 'frost', color: '#6be6ff', name: 'Blast &amp; Kick Snowballs', desc: 'Freeze enemies into electric balls &amp; kick them — watch Gremlins try to jump over!' },
+          { icon: 'fuse', color: '#3dff72', name: 'Green Plugs &amp; Breakers', desc: 'Plug in &amp; solve 3 safe puzzles to power Elevators, Doors, Springs &amp; Zappers!' },
+          { icon: 'zap', color: '#38d9ff', name: 'Rapid Arc Coil', desc: '10s temporary chain-lightning machine gun!' },
+          { icon: 'shield', color: '#ffd13b', name: 'High-Voltage Star', desc: '8s invincible glowing Overdrive — lights up dark rooms &amp; plows enemies!' },
+          { icon: 'boss', color: '#ff4d5a', name: 'Penthouse Mega Boss', desc: 'Ride the newly powered Elevator to Floor 3, defeat the Boss &amp; light the Tree!' },
+        ],
+        controls: 'Move/Climb &bull; Jump (Space / A) &bull; Blast (F / X) &bull; Fix Box (E / Y) &bull; Zap Dash (Shift / B)!',
+      },
+      createGame(canvas, shell) {
+        return new window.PowerTowerGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

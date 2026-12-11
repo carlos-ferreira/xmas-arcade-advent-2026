@@ -94,6 +94,16 @@
       thumb: 'art/day09.svg',
       players: '1-2P',
     },
+    10: {
+      id: 'power-tower',
+      title: 'POWER TOWER',
+      genre: 'SIDE-VIEW POWERED ADVENTURE',
+      accent: '#38d9ff',
+      icon: 'POWER TOWER',
+      path: 'games/day10-power-tower/index.html',
+      thumb: 'art/day10.svg',
+      players: '1-2P',
+    },
   };
 
   const DAYS = [];

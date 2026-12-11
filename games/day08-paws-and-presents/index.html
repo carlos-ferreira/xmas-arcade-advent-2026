@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DAY 08: PAWS &amp; PRESENTS — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23186b35'/%3E%3Crect x='3' y='6' width='10' height='4' rx='2' fill='%23f7f8fc'/%3E%3Ccircle cx='3.5' cy='6' r='2' fill='%23f7f8fc'/%3E%3Ccircle cx='3.5' cy='10' r='2' fill='%23f7f8fc'/%3E%3Ccircle cx='12.5' cy='6' r='2' fill='%23f7f8fc'/%3E%3Ccircle cx='12.5' cy='10' r='2' fill='%23f7f8fc'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'paws-and-presents',
+      title: 'PAWS &amp; PRESENTS',
+      subtitle: 'DAY 08 &bull; RANDOM MAZE DELIVERY CHASE &bull; 1P / 2P CO-OP',
+      touchPrimary: { action: 'drop', label: 'BONE', sub: 'DROP / TOSS' },
+      touchJump: { action: 'dash', label: 'DASH', sub: 'COCOA' },
+      mobileTip: 'Deliver to glowing Christmas Trees! Drop Bones behind you or toss Squeaky Balls to distract chasing dogs!',
+      deckStrip: [
+        ['STICK / D-PAD', 'Run Maze'],
+        ['A / X / RT', 'Drop Bone / Toss Squeaky Ball'],
+        ['B / Y / RB', 'Turbo Cocoa Dash'],
+        ['MENU', 'Pause'],
+        ['2P PAD', 'Press Start to Join'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Santa Controls',
+          lines: [
+            'Run Maze: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <em>(Solo also supports Arrows)</em>',
+            'Drop Bone / Toss Squeaky Ball / Turkey Leg: <kbd>Space</kbd>, <kbd>F</kbd>, or <kbd>X</kbd>',
+            'Turbo Cocoa Dash: <kbd>L-Shift</kbd> or <kbd>E</kbd>',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Elf Co-op (Bait &amp; Rescue!)',
+          lines: [
+            'Run Maze: <kbd>&uarr;</kbd><kbd>&larr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd> &bull; Dash: <kbd>R-Shift</kbd>',
+            'Drop Bone / Toss Ball: <kbd>K</kbd> or <kbd>L</kbd> (also drops in anytime!)',
+            'Tag a <strong>Dogpiled</strong> teammate or toss a Bone nearby to rescue them!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'Maze Tricks &amp; Dog Breeds!',
+          lines: [
+            '<strong>Beagles</strong> sniff footprints, <strong>Greyhounds</strong> zoom down hallways, <strong>Bulldogs</strong> guard trees &amp; <strong>Pugs</strong> cut corners!',
+            'Use <strong>Warp Chimneys</strong>, slam <strong>Yard Gates</strong> on dogs, grab <strong>Gold 3X Trees</strong>, and sprint to your <strong>Getaway Sleigh</strong>!',
+          ],
+        },
+      ],
+      createGame(canvas, shell) {
+        return new window.PawsPresentsGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

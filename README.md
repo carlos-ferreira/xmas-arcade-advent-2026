@@ -10,6 +10,7 @@
 - **Day 05 — Sleigh Surfers:** 1–2P pixel-art *Subway Surfers*-style 3-lane snowy sleigh runner with train-roof surfing & jetpacks
 - **Day 06 — Sleigh Surfers 3D:** 1–2P true WebGL 3D (Three.js) snow express sleigh runner with real 3D models, shadows, dynamic chase camera & vector HUD (A/B test vs Day 05!)
 - **Day 07 — Super Santa Bros.:** 1–2P 2.5D WebGL (*New Super Mario Bros.*-style) endless holiday platformer with `?` Gift Blocks, Peppermint Fireballs, Ground Pound, Nutcracker Shell bowling, co-op Snow-Bubble respawn, rotating Mega Boss checkpoints & Christmas Flagpoles!
+- **Day 08 — Paws & Presents:** 1–2P 2D knitted pixel-art random braided-maze delivery chase — outsmart 4 dog breeds & Mega St. Bernard bosses with Dog Bones, Squeaky Tennis Balls, Warp Chimneys, slamming Yard Gates, Ice Speed Strips, Express Gold Trees & Sleigh Getaway finales!
 
 ## Playing
 - **Desktop / Local:** Open `index.html` directly in any browser (or serve with `python3 -m http.server 4180`).

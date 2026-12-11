@@ -67,6 +67,15 @@
       path: 'games/day07-super-santa-bros/index.html',
       players: '1-2P',
     },
+    8: {
+      id: 'paws-and-presents',
+      title: 'PAWS & PRESENTS',
+      genre: 'RANDOM MAZE DELIVERY CHASE',
+      accent: '#c8ff2e',
+      icon: 'BONE MAZE',
+      path: 'games/day08-paws-and-presents/index.html',
+      players: '1-2P',
+    },
   };
 
   const DAYS = [];

@@ -136,6 +136,7 @@
       this.pickups = [];
       this.droppedItems = [];
       this.footprints = [];
+      this.warpEffects = [];
       this.particles = [];
       this.popups = [];
       this.snowflakes = Array.from({ length: 42 }, () => ({
@@ -370,6 +371,7 @@
       this.pickups = [];
       this.droppedItems = [];
       this.footprints = [];
+      this.warpEffects = [];
       this.particles = [];
       this.popups = [];
 
@@ -520,7 +522,7 @@
     showBanner(text, sub) {
       this.bannerText = text;
       this.bannerSub = sub;
-      this.bannerTimer = 2.6;
+      this.bannerTimer = 1.85;
     }
 
     // ===== INPUT HANDLING =====
@@ -938,13 +940,18 @@
           if (Math.hypot(p.x - tileCenterX(ch.tx), p.y - tileCenterY(ch.ty)) < 7.5) {
             const dest = this.chimneys[ch.pairIdx];
             if (dest) {
-              this.spawnBurst(p.x, p.y, ch.color === 'cyan' ? '#6be6ff' : '#ffd13b', 10);
-              p.x = tileCenterX(dest.tx);
-              p.y = tileCenterY(dest.ty);
+              const col = ch.color === 'cyan' ? '#6be6ff' : '#ffd13b';
+              const fromX = tileCenterX(ch.tx), fromY = tileCenterY(ch.ty);
+              const toX = tileCenterX(dest.tx), toY = tileCenterY(dest.ty);
+              this.spawnBurst(fromX, fromY, col, 12);
+              p.x = toX;
+              p.y = toY;
               p.warpCd = 1.6;
+              p.invuln = Math.max(p.invuln, 0.85);
+              this.warpEffects.push({ x1: fromX, y1: fromY, x2: toX, y2: toY, color: col, life: 0.95, maxLife: 0.95, playerIdx: p.index });
               Audio.sfx.unlock();
-              this.spawnBurst(p.x, p.y, ch.color === 'cyan' ? '#6be6ff' : '#ffd13b', 10);
-              this.addPopup('CHIMNEY WARP!', p.x, p.y - 10, ch.color === 'cyan' ? '#6be6ff' : '#ffd13b');
+              this.spawnBurst(toX, toY, col, 16);
+              this.addPopup('HERE!', toX, toY - 12, col);
               break;
             }
           }
@@ -1389,6 +1396,10 @@
     triggerShake(dur, mag) { this.shakeTimer = Math.max(this.shakeTimer, dur); this.shakeMag = Math.max(this.shakeMag, mag); }
 
     updateParticlesAndPopups(dt) {
+      for (let i = this.warpEffects.length - 1; i >= 0; i--) {
+        this.warpEffects[i].life -= dt;
+        if (this.warpEffects[i].life <= 0) this.warpEffects.splice(i, 1);
+      }
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const pt = this.particles[i];
         pt.life -= dt;
@@ -1550,6 +1561,13 @@
       if (this.phase === 'getaway' || this.phase === 'stageClear') {
         const sx = OFF_X + tileCenterX(this.spawnTile.tx);
         const sy = OFF_Y + tileCenterY(this.spawnTile.ty);
+        if (this.phase === 'getaway') {
+          const ringR = 8 + ((this.tick * 0.7) % 18);
+          ctx.strokeStyle = `rgba(61, 255, 114, ${clamp(1 - (ringR - 8) / 18, 0.15, 0.9)})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(sx, sy, ringR, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 1;
+        }
         this.drawSprite(GameSprites.sleigh, sx, sy, false, 1.15);
         if (this.phase === 'getaway' && Math.floor(this.tick / 12) % 2 === 0) {
           Font.draw(ctx, 'EXIT!', sx, sy - 13, '#3dff72', 1, 'center', '#0b1426');
@@ -1645,6 +1663,49 @@
         }
       }
 
+      // Chimney Warp Tracker Beam & Destination Sonar Rings (shows unmistakably where Santa went!)
+      for (const wf of this.warpEffects) {
+        const t = 1 - wf.life / wf.maxLife; // 0 -> 1
+        const alpha = clamp(wf.life / wf.maxLife, 0, 1);
+        const ax = OFF_X + wf.x1, ay = OFF_Y + wf.y1;
+        const bx = OFF_X + wf.x2, by = OFF_Y + wf.y2;
+
+        ctx.save();
+        // Glowing trail beam connecting Entry Chimney -> Exit Chimney!
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.strokeStyle = wf.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+
+        // Racing bright comet orb zipping along the beam during first 0.35s
+        const ct = clamp(t * 2.8, 0, 1);
+        const cx = ax + (bx - ax) * ct;
+        const cy = ay + (by - ay) * ct;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+
+        // Double expanding target sonar rings around destination chimney / Santa!
+        const pl = this.players[wf.playerIdx];
+        const rx = pl ? OFF_X + pl.x : bx;
+        const ry = pl ? OFF_Y + pl.y : by;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(rx, ry, 6 + t * 28, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = alpha * 0.65;
+        ctx.beginPath(); ctx.arc(rx, ry, 4 + ((t * 2.2) % 1) * 18, 0, Math.PI * 2); ctx.stroke();
+
+        // Crisp downward pointer chevron right above Santa!
+        const bob = Math.sin(this.tick * 0.4) * 2;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = wf.color;
+        ctx.fillRect(Math.round(rx - 4), Math.round(ry - 16 + bob), 8, 2);
+        ctx.fillRect(Math.round(rx - 2), Math.round(ry - 14 + bob), 4, 2);
+        ctx.fillRect(Math.round(rx - 1), Math.round(ry - 12 + bob), 2, 2);
+        ctx.restore();
+      }
+
       // Particles & Floating Popups
       for (const pt of this.particles) {
         ctx.fillStyle = pt.color;
@@ -1695,12 +1756,13 @@
       Font.draw(ctx, padScore(this.score), W - 8, 9, '#ffffff', 1, 'right');
 
       if (this.bannerTimer > 0 && this.state === 'playing') {
-        ctx.fillStyle = 'rgba(10, 18, 36, 0.88)';
-        ctx.fillRect(34, 114, W - 68, 42);
-        ctx.strokeStyle = '#ffd13b';
-        ctx.strokeRect(34.5, 114.5, W - 69, 41);
-        Font.draw(ctx, this.bannerText, W / 2, 123, '#ffd13b', 1, 'center', '#0b1426');
-        Font.draw(ctx, this.bannerSub, W / 2, 139, '#d8e8ff', 1, 'center', '#0b1426');
+        const bw = Math.min(W - 36, Math.max(Font.measure(this.bannerText, 1) + 24, 180));
+        const bx = Math.round((W - bw) / 2);
+        ctx.fillStyle = 'rgba(10, 18, 36, 0.80)';
+        ctx.fillRect(bx, HUD_H + 1, bw, 13);
+        ctx.strokeStyle = this.phase === 'getaway' ? '#3dff72' : '#ffd13b';
+        ctx.strokeRect(bx + 0.5, HUD_H + 1.5, bw - 1, 12);
+        Font.draw(ctx, this.bannerText, W / 2, HUD_H + 4, this.phase === 'getaway' ? '#3dff72' : '#ffd13b', 1, 'center', '#0b1426');
       }
     }
 

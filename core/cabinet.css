@@ -39,6 +39,14 @@ body {
   overscroll-behavior: none;
 }
 
+#game-root {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
 .cabinet {
   width: 100%;
   max-width: 960px;
@@ -251,6 +259,11 @@ body.deck-mode {
 
 body.deck-mode.gamepad-active {
   cursor: none;
+}
+
+body.deck-mode #game-root {
+  width: 100%;
+  height: 100%;
 }
 
 body.deck-mode .cabinet {
@@ -530,6 +543,11 @@ kbd {
     justify-content: flex-start;
   }
 
+  #game-root {
+    width: 100%;
+    height: 100%;
+  }
+
   .cabinet {
     height: 100%;
     max-width: none;
@@ -668,14 +686,16 @@ body.fullscreen-view {
   height: 100dvh;
   width: 100vw;
   overflow: hidden;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: 0;
   justify-content: center;
   background: #060a14;
 }
 
+body.fullscreen-view #game-root,
 body.fullscreen-view .cabinet {
-  height: 100%;
-  max-width: 100%;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
   gap: 0;
   justify-content: center;
 }
@@ -692,15 +712,20 @@ body.fullscreen-view .fs-float-bar {
 }
 
 body.fullscreen-view .stage-wrap {
-  flex: 1 1 auto;
-  height: 100%;
-  min-height: 0;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
   justify-content: center;
 }
 
 body.fullscreen-view .screen-frame {
-  width: 100%;
-  height: 100%;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
   padding: 0;
   border-radius: 0;
   background: #060a14;
@@ -711,8 +736,9 @@ body.fullscreen-view .screen-frame {
 }
 
 body.fullscreen-view .screen-inner {
-  width: 100%;
-  height: 100%;
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
   border: none;
   border-radius: 0;
   background: #060a14;
@@ -723,24 +749,16 @@ body.fullscreen-view .screen-inner {
 
 body.fullscreen-view #game-canvas,
 body.fullscreen-view .hud-overlay-3d {
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
+  width: min(100vw, calc(100dvh * 16 / 9));
+  height: min(100dvh, calc(100vw * 9 / 16));
+  max-width: none;
+  max-height: none;
   aspect-ratio: 16 / 9;
-}
-
-@media (min-aspect-ratio: 16/9) {
-  body.fullscreen-view #game-canvas,
-  body.fullscreen-view .hud-overlay-3d {
-    width: auto;
-    height: 100%;
-  }
 }
 
 body.fullscreen-view .touch-pad {
   position: fixed;
-  inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  inset: auto max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   width: auto;
   margin: 0;
   padding: 0;
@@ -753,5 +771,5 @@ body.fullscreen-view .touch-pad {
 body.fullscreen-view .dpad,
 body.fullscreen-view .action-cluster {
   pointer-events: auto;
-  opacity: 0.78;
+  opacity: 0.72;
 }

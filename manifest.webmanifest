@@ -1,0 +1,20 @@
+{
+  "name": "Xmas Arcade Advent 2026",
+  "short_name": "Xmas Arcade",
+  "description": "30 Holiday Arcade Mini-Games for Steam Deck, iPhone, iPad & Desktop",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#080d18",
+  "theme_color": "#080d18",
+  "icons": [
+    {
+      "src": "steam-art/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

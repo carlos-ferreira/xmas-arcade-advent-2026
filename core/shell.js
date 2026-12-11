@@ -53,6 +53,12 @@
         </header>
 
         <div class="stage-wrap">
+          <div class="fs-float-bar" id="fs-float-bar" aria-label="Fullscreen Quick Actions">
+            <button class="fs-pill" id="fs-btn-hub" type="button" title="Back to Calendar">&larr;</button>
+            <button class="fs-pill" id="fs-btn-pause" type="button" title="Pause">&#9646;&#9646;</button>
+            <button class="fs-pill" id="fs-btn-exit" type="button" title="Show Toolbar / Exit Fullscreen">&times;</button>
+          </div>
+          <div class="fs-toast" id="fs-toast" role="status" aria-live="polite"></div>
           <section class="screen-frame ${config.frameClass || ''}" id="screen-frame">
             <div class="screen-inner">
               <canvas id="game-canvas" width="1440" height="810" aria-label="${config.title} Arcade Screen"></canvas>
@@ -98,8 +104,24 @@
     const btnMute = document.getElementById('btn-mute');
     const btnPause = document.getElementById('btn-pause');
     const btnFull = document.getElementById('btn-full');
+    const btnHub = root.querySelector('.btn-hub');
+    const fsBtnHub = document.getElementById('fs-btn-hub');
+    const fsBtnPause = document.getElementById('fs-btn-pause');
+    const fsBtnExit = document.getElementById('fs-btn-exit');
+    const fsToast = document.getElementById('fs-toast');
     const primaryLabelEl = document.getElementById('touch-primary-label');
     const primarySubEl = document.getElementById('touch-primary-sub');
+
+    // Keep navigation inside iOS Home Screen standalone app without opening Safari
+    if (btnHub) {
+      btnHub.addEventListener('click', (e) => {
+        e.preventDefault();
+        global.location.href = hubHref;
+      });
+    }
+    if (fsBtnHub) {
+      fsBtnHub.addEventListener('click', () => { global.location.href = hubHref; });
+    }
 
     const shellApi = {
       canvas,
@@ -188,14 +210,93 @@
       }
     });
 
-    btnFull.addEventListener('click', () => {
-      const target = document.documentElement;
-      if (!document.fullscreenElement) {
-        (target.requestFullscreen || frame.requestFullscreen || canvas.requestFullscreen).call(target).catch(() => {});
-      } else {
-        document.exitFullscreen().catch(() => {});
+    const isStandaloneApp = Boolean(
+      (global.navigator && global.navigator.standalone === true) ||
+      (global.matchMedia && (
+        global.matchMedia('(display-mode: standalone)').matches ||
+        global.matchMedia('(display-mode: fullscreen)').matches
+      ))
+    );
+    const isIOS = Boolean(
+      global.navigator && (
+        /iPad|iPhone|iPod/.test(global.navigator.userAgent || '') ||
+        (global.navigator.platform === 'MacIntel' && global.navigator.maxTouchPoints > 1)
+      )
+    );
+
+    let fsToastTimer = null;
+    function showFsToast(msg) {
+      if (!fsToast) return;
+      fsToast.textContent = msg;
+      fsToast.classList.add('show');
+      if (fsToastTimer) global.clearTimeout(fsToastTimer);
+      fsToastTimer = global.setTimeout(() => fsToast.classList.remove('show'), 3800);
+    }
+
+    function getNativeFsEl() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+
+    function setFullscreenView(on) {
+      document.body.classList.toggle('fullscreen-view', Boolean(on));
+      if (btnFull) btnFull.textContent = on ? 'EXIT FULL' : 'FULL';
+    }
+
+    function toggleFullscreen() {
+      const nativeEl = getNativeFsEl();
+      const inView = document.body.classList.contains('fullscreen-view');
+
+      if (nativeEl || inView) {
+        setFullscreenView(false);
+        const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (nativeEl && exitFn) {
+          try { Promise.resolve(exitFn.call(document)).catch(() => {}); } catch (_) {}
+        }
+        return;
       }
+
+      setFullscreenView(true);
+      const target = document.documentElement;
+      const reqFn = target.requestFullscreen || target.webkitRequestFullscreen ||
+        (frame && (frame.requestFullscreen || frame.webkitRequestFullscreen)) ||
+        (canvas && (canvas.requestFullscreen || canvas.webkitRequestFullscreen));
+
+      if (reqFn) {
+        try {
+          const res = reqFn.call(target);
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        } catch (_) {}
+      } else if (isIOS && !isStandaloneApp) {
+        showFsToast('TIP: TAP SHARE -> ADD TO HOME SCREEN FOR TRUE NO-BAR FULLSCREEN!');
+      }
+      if (global.scrollTo) global.scrollTo(0, 1);
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!getNativeFsEl() && !isIOS) setFullscreenView(false);
     });
+    document.addEventListener('webkitfullscreenchange', () => {
+      if (!getNativeFsEl() && !isIOS) setFullscreenView(false);
+    });
+
+    if (fsBtnPause) {
+      fsBtnPause.addEventListener('click', () => {
+        if (game && typeof game.togglePause === 'function') {
+          game.togglePause();
+          syncUI();
+        }
+      });
+    }
+    if (fsBtnExit) {
+      fsBtnExit.addEventListener('click', toggleFullscreen);
+    }
+
+    btnFull.addEventListener('click', toggleFullscreen);
+
+    // When launched from iPhone / iPad Home Screen (Standalone Web App), start edge-to-edge fullscreen automatically!
+    if (isStandaloneApp && !isDeck) {
+      setFullscreenView(true);
+    }
 
     return { game, shell: shellApi };
   }

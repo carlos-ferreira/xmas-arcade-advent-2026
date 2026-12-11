@@ -456,6 +456,55 @@
         },
       },
     },
+
+    // 10. Blackout Underground — Deep Bouncy Mario-Underground Style Cave Bass Groove!
+    blackoutUnderground: {
+      stepMs: 145,
+      drumStyle: 'underground',
+      underground: true,
+      order: ['A', 'B', 'A', 'C'],
+      sections: {
+        A: {
+          lead: [
+            'C3','C4','A2','A3','Bb2','Bb3',0,0, 0,0,'G4',0,'Eb4',0,0,0,
+            'C3','C4','A2','A3','Bb2','Bb3',0,0, 0,0,'F#4','G4','Eb4',0,0,0,
+          ],
+          bass: [
+            'C2','C3','A1','A2','Bb1','Bb2',0,0, 0,0,0,0, 0,0,0,0,
+            'C2','C3','A1','A2','Bb1','Bb2',0,0, 0,0,0,0, 0,0,0,0,
+          ],
+          chords: [
+            ['C3','Eb3','G3'], ['Bb2','D3','F3'], ['C3','Eb3','G3'], ['G2','B2','D3'],
+          ],
+        },
+        B: {
+          lead: [
+            'F3','F4','D3','D4','Eb3','Eb4',0,0, 0,0,'C5',0,'Ab4',0,0,0,
+            'Eb4','D4','Db4','C4',0,'G3',0,'C4', 0,0,'Bb3','B3','C4',0,0,0,
+          ],
+          bass: [
+            'F2','F3','D2','D3','Eb2','Eb3',0,0, 0,0,0,0, 0,0,0,0,
+            'Eb2','D2','Db2','C2',0,'G1',0,'C2', 0,0,'G2',0,'F#2','G2',0,0,
+          ],
+          chords: [
+            ['F3','Ab3','C4'], ['Eb3','G3','Bb3'], ['Ab2','C3','Eb3'], ['G2','B2','D3'],
+          ],
+        },
+        C: {
+          lead: [
+            0,'G4',0,'Eb4','C4',0,0,0, 0,'Ab4',0,'F4','D4',0,'B3',0,
+            'C4','Eb4','G4',0,'F#4','G4','Ab4',0, 'G4',0,'F4','Eb4','D4',0,0,0,
+          ],
+          bass: [
+            'C2',0,'G2',0,'Eb2',0,'G2',0, 'Ab1',0,'Eb2',0,'G1',0,'D2',0,
+            'C2',0,'Eb2',0,'F#2',0,'G2',0, 'Ab2',0,'G2',0,'F#2',0,'G2',0,
+          ],
+          chords: [
+            ['C3','Eb3','G3'], ['Ab2','C3','Eb3'], ['C3','Eb3','G3'], ['G2','B2','D3'],
+          ],
+        },
+      },
+    },
   };
 
   // Curated Multi-Song Holiday Playlists (every game cycles through varied songs + arrangements!)
@@ -464,6 +513,7 @@
     stealthSpy:    ['merrySpy', 'carolAction', 'silentBox'],
     rooftopDash:   ['housetopDash', 'joyTurbo', 'deckHalls'],
     survivorBlitz: ['carolAction', 'nutcrackerBlitz', 'housetopDash'],
+    blackout:      ['blackoutUnderground'],
   };
 
   // Arrangement styles rotate each pass through a song so it stays fresh & musical!
@@ -593,7 +643,10 @@
 
     playDrum(style, step, bellsOn) {
       const beat = step % 8;
-      if (style === 'stealth') {
+      if (style === 'underground') {
+        if (beat === 0 || beat === 4) this.tone(92, 0.06, 'sine', 0.22, 0, 40, 'bgm');
+        if (beat === 2 || beat === 6) this.noise(0.018, 0.032, 0, 3400, 'bgm');
+      } else if (style === 'stealth') {
         if (beat === 0) this.tone(105, 0.07, 'sine', 0.16, 0, 46, 'bgm');
         if (beat === 4) this.noise(0.025, 0.035, 0, 4200, 'bgm');
         if (bellsOn && beat === 6) this.noise(0.02, 0.025, 0, 7200, 'bgm');
@@ -737,21 +790,30 @@
       const leadNote = noteHz(sec.lead[step]);
       const bassNote = noteHz(sec.bass[step % sec.bass.length]);
 
+      if (this.bgmFilter && this.bgmFilter.frequency) {
+        const targetHz = song.underground ? 1450 : 2600;
+        if (this.bgmFilter.frequency.value !== targetHz) this.bgmFilter.frequency.value = targetHz;
+      }
+
       if (leadNote > 0) {
-        const freq = arr.octShift === 2 && leadNote > 784 ? leadNote : leadNote * arr.octShift;
-        this.tone(freq, 0.115, arr.leadType, arr.leadVol, 0, null, 'bgm');
-        // Soft counter-harmony shimmer on select passes!
-        if (arr.harmony && step % 2 === 0) {
-          this.tone(freq * 0.5, 0.1, 'sine', 0.075, 0, null, 'bgm');
+        if (song.underground) {
+          this.tone(leadNote, 0.10, 'square', 0.14, 0, null, 'bgm');
+        } else {
+          const freq = arr.octShift === 2 && leadNote > 784 ? leadNote : leadNote * arr.octShift;
+          this.tone(freq, 0.115, arr.leadType, arr.leadVol, 0, null, 'bgm');
+          // Soft counter-harmony shimmer on select passes!
+          if (arr.harmony && step % 2 === 0) {
+            this.tone(freq * 0.5, 0.1, 'sine', 0.075, 0, null, 'bgm');
+          }
         }
       }
 
       if (bassNote > 0) {
-        this.tone(bassNote, 0.14, 'triangle', 0.24, 0, null, 'bgm');
+        this.tone(bassNote, song.underground ? 0.12 : 0.14, 'triangle', song.underground ? 0.30 : 0.24, 0, null, 'bgm');
       }
 
       // Sparkling chord arpeggio channel!
-      if (arr.arp && sec.chords && sec.chords.length > 0 && step % 2 === 0) {
+      if (!song.underground && arr.arp && sec.chords && sec.chords.length > 0 && step % 2 === 0) {
         const chordIdx = Math.floor((step / len) * sec.chords.length) % sec.chords.length;
         const chord = sec.chords[chordIdx];
         const arpHz = noteHz(chord[(step >> 1) % chord.length]);

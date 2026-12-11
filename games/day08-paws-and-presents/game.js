@@ -75,6 +75,12 @@
       this.ctx = this.buf.getContext('2d');
       this.ctx.imageSmoothingEnabled = false;
 
+      // Offscreen darkness mask for intermittent power blackouts + Santa's Lantern!
+      this.lightBuf = document.createElement('canvas');
+      this.lightBuf.width = W;
+      this.lightBuf.height = H;
+      this.lctx = this.lightBuf.getContext('2d');
+
       this.knitMode = 'full';
       this.common = CoreSprites.common();
 
@@ -124,6 +130,11 @@
       this.bannerSub = '';
       this.expressTimer = 7.0;
       this.boneRespawnTimer = 4.0;
+
+      // Intermittent Holiday Power Blackout & Santa Lantern state
+      this.lightState = 'on'; // 'on' | 'flicker' | 'dark'
+      this.lightTimer = 12.0;
+      this.darkAlpha = 0;
 
       this.grid = [];
       this.iceTiles = new Set();
@@ -365,6 +376,9 @@
       this.streak = 0;
       this.streakTimer = 0;
       this.expressTimer = 6.5;
+      this.lightState = 'on';
+      this.darkAlpha = 0;
+      this.lightTimer = stageNum === 1 ? 999 : Math.max(8.5, 12.0 - stageNum * 0.6);
       for (let i = 0; i < Math.min(3, this.trees.length); i++) this.trees[i].state = 'lit';
 
       // 5. Place Pickups (Dog Bones, Squeaky Tennis Balls, Hot Cocoa, + Giant Turkey Leg on Boss Stages!)
@@ -433,6 +447,7 @@
           p.warpCd = 0;
           p.dashTimer = 0;
           p.dashCd = 0;
+          p.lanternFlare = 0;
           p.dogpiled = 0;
           p.alive = true;
           p.hearts = Math.min(p.maxHearts, p.hearts + 1);
@@ -467,6 +482,7 @@
         dashTimer: 0,
         dashCd: 0,
         warpCd: 0,
+        lanternFlare: 0,
         dogpiled: 0,
         footprintCd: 0.2,
         animTime: 0,
@@ -744,6 +760,9 @@
         }
       }
 
+      // Update Intermittent Holiday Power Blackout cycle & Mario-Underground Music Switch!
+      this.updateLightingCycle(dt);
+
       // Update Gates
       for (const gt of this.gates) {
         if (gt.closedTimer > 0) gt.closedTimer = Math.max(0, gt.closedTimer - dt);
@@ -816,6 +835,7 @@
       if (p.warpCd > 0) p.warpCd = Math.max(0, p.warpCd - dt);
       if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
       if (p.dashCd > 0) p.dashCd = Math.max(0, p.dashCd - dt);
+      if (p.lanternFlare > 0) p.lanternFlare = Math.max(0, p.lanternFlare - dt);
 
       // 2P Friendly "Slobbery Dogpile!" Rescue State
       if (p.dogpiled > 0) {
@@ -979,6 +999,7 @@
           } else if (pk.type === 'cocoa') {
             p.dashCd = 0;
             p.dashTimer = 1.2;
+            p.lanternFlare = 4.0;
             p.hearts = Math.min(p.maxHearts, p.hearts + 1);
             this.score += 100;
             this.addPopup('TURBO COCOA!', pk.x, pk.y - 8, '#ff77a8');
@@ -1001,6 +1022,7 @@
             const mult = (wasGold ? 3 : 1) * this.streak;
             const pts = 150 * mult;
             this.score += pts;
+            p.lanternFlare = Math.max(p.lanternFlare, 2.5);
             Audio.sfx.giftDrop();
             this.spawnBurst(tx, ty, wasGold ? '#ffd13b' : '#ff4d5a', 14);
             this.addPopup(
@@ -1030,6 +1052,8 @@
         if (Math.hypot(p.x - sx, p.y - sy) < 14) {
           this.phase = 'stageClear';
           this.phaseTimer = 1.9;
+          this.lightState = 'on';
+          this.darkAlpha = 0;
           const bonus = 500 + this.stage * 150;
           this.score += bonus;
           Audio.sfx.stageClear();
@@ -1050,7 +1074,48 @@
         if (d.state === 'sleep') d.state = 'patrol';
       }
       Audio.sfx.exfilReady();
-      this.showBanner('SLEIGH READY — GETAWAY!', 'SPRINT BACK TO SANTA\'S SLEIGH AT THE BOTTOM GATE!');
+      this.showBanner('SLEIGH READY - GETAWAY!', 'FOLLOW YOUR LANTERN BACK TO THE SLEIGH!');
+      // Dramatic power outage right as Getaway starts!
+      if (this.lightState === 'on') this.triggerPowerFlicker();
+    }
+
+    triggerPowerFlicker() {
+      this.lightState = 'flicker';
+      this.lightTimer = 1.05;
+      Audio.sfx.fuse();
+      if (this.bannerTimer <= 0) this.showBanner('POWER FLICKERING!', '');
+    }
+
+    updateLightingCycle(dt) {
+      if (this.lightState === 'on') {
+        this.darkAlpha = Math.max(0, this.darkAlpha - dt * 3.8);
+        this.lightTimer -= dt;
+        if (this.lightTimer <= 0) {
+          this.triggerPowerFlicker();
+        }
+      } else if (this.lightState === 'flicker') {
+        // Stutter-flicker warning before darkness drops!
+        this.darkAlpha = (Math.floor(this.tick / 4) % 2 === 0) ? 0.65 : 0.1;
+        this.lightTimer -= dt;
+        if (this.lightTimer <= 0) {
+          this.lightState = 'dark';
+          const isGetaway = this.phase === 'getaway';
+          this.lightTimer = isGetaway ? (this.stage === 1 ? 4.8 : 5.6) : Math.min(9.5, 6.8 + this.stage * 0.6);
+          Audio.startBgm('blackout');
+          this.showBanner(isGetaway ? 'LIGHTS OUT - GET TO SLEIGH!' : 'LIGHTS OUT - LANTERN ON!', '');
+        }
+      } else if (this.lightState === 'dark') {
+        this.darkAlpha = Math.min(0.9, this.darkAlpha + dt * 3.2);
+        this.lightTimer -= dt;
+        if (this.lightTimer <= 0) {
+          this.lightState = 'on';
+          const isGetaway = this.phase === 'getaway';
+          this.lightTimer = isGetaway ? 2.6 : Math.max(8.5, 12.0 - this.stage * 0.5);
+          Audio.sfx.unlock();
+          Audio.startBgm(this.biome.bgm);
+          this.showBanner('LIGHTS BACK ON!', '');
+        }
+      }
     }
 
     useActionItem(p) {
@@ -1433,6 +1498,8 @@
 
       this.renderMaze(ctx);
       this.renderEntities(ctx);
+      this.renderDarknessAndLantern(ctx);
+      this.renderOverlaysAboveDark(ctx);
 
       // Gentle falling snow overlay
       ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
@@ -1663,40 +1730,153 @@
         }
       }
 
-      // Chimney Warp Tracker Beam & Destination Sonar Rings (shows unmistakably where Santa went!)
+      // Particles
+      for (const pt of this.particles) {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(Math.round(OFF_X + pt.x), Math.round(OFF_Y + pt.y), 2, 2);
+      }
+    }
+
+    renderDarknessAndLantern(ctx) {
+      if (this.darkAlpha <= 0.02 || !this.lctx) return;
+      const lctx = this.lctx;
+      lctx.clearRect(0, 0, W, H);
+      lctx.globalCompositeOperation = 'source-over';
+      lctx.fillStyle = `rgba(4, 8, 20, ${this.darkAlpha.toFixed(3)})`;
+      lctx.fillRect(0, HUD_H, W, H - HUD_H);
+
+      // Carve soft radial light pools with destination-out!
+      lctx.globalCompositeOperation = 'destination-out';
+      const punchLight = (cx, cy, r, strength = 1) => {
+        if (typeof lctx.createRadialGradient === 'function') {
+          const g = lctx.createRadialGradient(cx, cy, r * 0.16, cx, cy, r);
+          g.addColorStop(0, `rgba(0,0,0,${strength})`);
+          g.addColorStop(0.65, `rgba(0,0,0,${(strength * 0.72).toFixed(2)})`);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          lctx.fillStyle = g;
+        } else {
+          lctx.fillStyle = 'rgba(0,0,0,1)';
+        }
+        lctx.beginPath();
+        lctx.arc(cx, cy, r, 0, Math.PI * 2);
+        lctx.fill();
+      };
+
+      const flicker = Math.sin(this.tick * 0.35) * 2.5 + Math.cos(this.tick * 0.8) * 1.2;
+
+      // 1. Santa & P2 Elf Warm Flickering Lanterns!
+      for (const p of this.players) {
+        if (!p.alive) continue;
+        const lx = OFF_X + p.x + p.facingX * 10;
+        const ly = OFF_Y + p.y + p.facingY * 10;
+        const radius = 58 + (p.lanternFlare > 0 ? 22 : 0) + flicker;
+        punchLight(lx, ly, radius, 1.0);
+        punchLight(OFF_X + p.x, OFF_Y + p.y, 34, 1.0);
+      }
+
+      // 2. Lit / Gold Christmas Trees shine like cozy beacons through the dark!
+      for (const tr of this.trees) {
+        if (tr.state === 'lit' || tr.state === 'gold') {
+          punchLight(OFF_X + tileCenterX(tr.tx), OFF_Y + tileCenterY(tr.ty), tr.state === 'gold' ? 28 : 22, 0.88);
+        }
+      }
+
+      // 3. Matching Warp Chimneys glow softly
+      for (const ch of this.chimneys) {
+        punchLight(OFF_X + tileCenterX(ch.tx), OFF_Y + tileCenterY(ch.ty), 19, 0.82);
+      }
+
+      // 4. Getaway Sleigh blazes bright during Getaway!
+      if (this.phase === 'getaway' || this.phase === 'stageClear') {
+        punchLight(OFF_X + tileCenterX(this.spawnTile.tx), OFF_Y + tileCenterY(this.spawnTile.ty), 46 + flicker, 0.96);
+      }
+
+      // 5. Active Squeaky Balls & Turkey Legs glow in the dark!
+      for (const it of this.droppedItems) {
+        if (it.type === 'ball' || it.type === 'turkey') {
+          punchLight(OFF_X + it.x, OFF_Y + it.y, 24, 0.85);
+        }
+      }
+
+      lctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(this.lightBuf, 0, 0);
+
+      // Cozy warm golden lantern tint right around Santa & Elf!
+      for (const p of this.players) {
+        if (!p.alive) continue;
+        const lx = OFF_X + p.x + p.facingX * 8;
+        const ly = OFF_Y + p.y + p.facingY * 8;
+        ctx.fillStyle = `rgba(255, 206, 84, ${(this.darkAlpha * 0.14).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 44 + flicker, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    renderOverlaysAboveDark(ctx) {
+      // Glowing Dog Eyes peering out of the shadows when lights are out!
+      if (this.darkAlpha > 0.35) {
+        for (const d of this.dogs) {
+          const cx = OFF_X + d.x, cy = OFF_Y + d.y;
+          const eyeOffX = d.facing < 0 ? -3 : 1;
+          const eyeCol = d.state === 'munch' ? '#ff77a8'
+            : d.state === 'stun' ? '#ffd13b'
+              : d.breed === 'greyhound' ? '#6be6ff'
+                : d.isBoss ? '#ffd13b'
+                  : '#ff4d5a';
+
+          if (d.state === 'sleep') {
+            if (Math.floor(this.tick / 20) % 2 === 0) {
+              Font.draw(ctx, 'ZZZ', cx, cy - 11, '#9cb2db', 1, 'center', '#050a16');
+            }
+          } else {
+            const ew = d.isBoss ? 3 : 2;
+            const gap = d.isBoss ? 5 : 3;
+            // Subtle outer glow halo behind the dog's eyes!
+            ctx.fillStyle = eyeCol;
+            ctx.globalAlpha = clamp(this.darkAlpha * 0.45, 0, 0.45);
+            ctx.fillRect(Math.round(cx + eyeOffX - 1), Math.round(cy - 4), ew + gap + 2, 4);
+            ctx.globalAlpha = 1;
+            // Twin piercing bright eyes!
+            ctx.fillRect(Math.round(cx + eyeOffX), Math.round(cy - 3), ew, 2);
+            ctx.fillRect(Math.round(cx + eyeOffX + gap), Math.round(cy - 3), ew, 2);
+            if (d.state === 'zoomPrep' || d.state === 'zoom') {
+              Font.draw(ctx, '!', cx, cy - 13, '#ff4d5a', 1, 'center', '#050a16');
+            }
+          }
+          if (d.barkWave > 0) {
+            ctx.strokeStyle = `rgba(255, 209, 59, ${d.barkWave})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, (1 - d.barkWave) * 44 + 8, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = 1;
+          }
+        }
+      }
+
+      // Chimney Warp Tracker Beam & Destination Sonar Rings (always bright even during Blackout!)
       for (const wf of this.warpEffects) {
-        const t = 1 - wf.life / wf.maxLife; // 0 -> 1
+        const t = 1 - wf.life / wf.maxLife;
         const alpha = clamp(wf.life / wf.maxLife, 0, 1);
         const ax = OFF_X + wf.x1, ay = OFF_Y + wf.y1;
         const bx = OFF_X + wf.x2, by = OFF_Y + wf.y2;
 
         ctx.save();
-        // Glowing trail beam connecting Entry Chimney -> Exit Chimney!
-        ctx.globalAlpha = alpha * 0.85;
+        ctx.globalAlpha = alpha * 0.9;
         ctx.strokeStyle = wf.color;
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(ax, ay);
-        ctx.lineTo(bx, by);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
 
-        // Racing bright comet orb zipping along the beam during first 0.35s
         const ct = clamp(t * 2.8, 0, 1);
-        const cx = ax + (bx - ax) * ct;
-        const cy = ay + (by - ay) * ct;
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ax + (bx - ax) * ct, ay + (by - ay) * ct, 3.5, 0, Math.PI * 2); ctx.fill();
 
-        // Double expanding target sonar rings around destination chimney / Santa!
         const pl = this.players[wf.playerIdx];
         const rx = pl ? OFF_X + pl.x : bx;
         const ry = pl ? OFF_Y + pl.y : by;
-        ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(rx, ry, 6 + t * 28, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = alpha * 0.65;
         ctx.beginPath(); ctx.arc(rx, ry, 4 + ((t * 2.2) % 1) * 18, 0, Math.PI * 2); ctx.stroke();
 
-        // Crisp downward pointer chevron right above Santa!
         const bob = Math.sin(this.tick * 0.4) * 2;
         ctx.globalAlpha = alpha;
         ctx.fillStyle = wf.color;
@@ -1706,11 +1886,7 @@
         ctx.restore();
       }
 
-      // Particles & Floating Popups
-      for (const pt of this.particles) {
-        ctx.fillStyle = pt.color;
-        ctx.fillRect(Math.round(OFF_X + pt.x), Math.round(OFF_Y + pt.y), 2, 2);
-      }
+      // Floating Popups (always sharp above darkness!)
       for (const pop of this.popups) {
         Font.draw(ctx, pop.text, Math.round(OFF_X + pop.x), Math.round(OFF_Y + pop.y), pop.color, 1, 'center', '#0b1426');
       }

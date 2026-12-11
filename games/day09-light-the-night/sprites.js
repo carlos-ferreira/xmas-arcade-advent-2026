@@ -169,16 +169,18 @@
       '.....xx.....',
     ]),
 
-    // Resident-Evil Style Holiday Fuse Plug Pickup!
+    // Friendly Glowing Green & Gold 2-Prong Fuse Plug Pickup (distinct from red enemies!)
     plug: bake([
+      '..WW....WW..',
+      '..WW....WW..',
       '..YY....YY..',
-      '..YY....YY..',
-      '.RRRRRRRRRR.',
-      '.RRRRWWWRRR.',
-      '.RRRRRRRRRR.',
-      '..rrrrrrrr..',
-      '....KKKK....',
-      '.....KK.....',
+      '.NNNNNNNNNN.',
+      '.NNWWWWWWNN.',
+      '.NGGGGGGGGN.',
+      '..GGGGGGGG..',
+      '....GYYG....',
+      '.....GG.....',
+      '....GG......',
     ]),
 
     // Charred / Blown Smoking Breaker Box (15s Cooldown!)

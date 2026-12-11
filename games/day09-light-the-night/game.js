@@ -40,28 +40,28 @@
   const STAGES = [
     {
       name: 'SANTA FRONT YARD',
-      boxes: 3, wireCount: 3, gremlins: 2, boos: 1, imps: 1, stalkers: 1,
+      boxes: 3, wireCount: 3, gremlins: 1, boos: 1, imps: 1, stalkers: 0,
       floorA: '#1c2c47', floorB: '#223557',
       wallMain: '#1b7a3d', wallTop: '#2db55b', wallSnow: '#f7fbff', wallDark: '#0b2e17',
       winBgm: 'jingleArcade',
     },
     {
       name: 'TOY WORKSHOP FLOOR',
-      boxes: 4, wireCount: 3, gremlins: 2, boos: 1, imps: 1, stalkers: 2,
+      boxes: 4, wireCount: 3, gremlins: 1, boos: 1, imps: 1, stalkers: 1,
       floorA: '#2a1e18', floorB: '#34251d',
       wallMain: '#8f532a', wallTop: '#bd723e', wallSnow: '#ffd13b', wallDark: '#42210d',
       winBgm: 'rooftopDash',
     },
     {
       name: 'CANDY CANE SQUARE',
-      boxes: 5, wireCount: 4, gremlins: 3, boos: 2, imps: 2, stalkers: 2,
+      boxes: 4, wireCount: 4, gremlins: 2, boos: 1, imps: 1, stalkers: 1,
       floorA: '#172742', floorB: '#1d3152',
       wallMain: '#a62932', wallTop: '#d6404b', wallSnow: '#fff6e8', wallDark: '#470c11',
       winBgm: 'jingleArcade',
     },
     {
       name: 'NORTH POLE MANOR',
-      boxes: 6, wireCount: 4, gremlins: 3, boos: 2, imps: 2, stalkers: 3,
+      boxes: 5, wireCount: 4, gremlins: 2, boos: 2, imps: 1, stalkers: 2,
       floorA: '#221933', floorB: '#2b2040',
       wallMain: '#3263a8', wallTop: '#5694e0', wallSnow: '#eef8ff', wallDark: '#122847',
       winBgm: 'rooftopDash',
@@ -295,7 +295,7 @@
       this.spawnTile = { tx: 14, ty: 11 };
       this.centerTreeTile = { tx: 14, ty: 7 };
       this.allLit = false;
-      this.darkAlpha = demoOnly ? 0.55 : 0.94;
+      this.darkAlpha = demoOnly ? 0.55 : 0.89;
       this.stageClearTimer = 0;
       this.puzzle = null;
       this.plugs = 0;
@@ -357,31 +357,32 @@
         });
       }
 
-      // 2. Place Resident-Evil Style Fuse Plugs (+1 spare!) + Lantern Batteries & Hot Cocoa!
+      // 2. Place Friendly Glowing Green Fuse Plugs (+2 spares!) + Lantern Batteries & Hot Cocoa!
       this.pickups = [];
-      const freeCands = shuffle(walkable.filter((c) => c.d >= 3 && !used.has(keyOf(c.tx, c.ty))));
-      const addPickup = (type, minDist = 3) => {
-        const sp = freeCands.find((c) => c.d >= minDist && !used.has(keyOf(c.tx, c.ty)));
+      const freeCands = shuffle(walkable.filter((c) => c.d >= 2 && !used.has(keyOf(c.tx, c.ty))));
+      const addPickup = (type, minDist = 3, maxDist = 999) => {
+        const sp = freeCands.find((c) => c.d >= minDist && c.d <= maxDist && !used.has(keyOf(c.tx, c.ty)))
+          || freeCands.find((c) => c.d >= minDist && !used.has(keyOf(c.tx, c.ty)));
         if (!sp) return;
         used.add(keyOf(sp.tx, sp.ty));
         this.pickups.push({ type, tx: sp.tx, ty: sp.ty, x: tileCenterX(sp.tx), y: tileCenterY(sp.ty), taken: false });
       };
-      // Put 1 nearby welcoming Fuse Plug within ~4-6 tiles of spawn, plus rest across the dark map!
-      addPickup('plug', 3);
-      for (let i = 0; i < this.boxes.length; i++) addPickup('plug', 5);
+      // Put 1 welcoming Green Fuse Plug right near spawn (immediately visible in lantern light!)
+      addPickup('plug', 2, 4);
+      for (let i = 0; i < this.boxes.length + 1; i++) addPickup('plug', 4);
       for (let i = 0; i < 3; i++) addPickup('battery', 4);
-      addPickup('cocoa', 5);
-      if (stageNum >= 2) addPickup('cocoa', 7);
+      addPickup('cocoa', 4);
+      addPickup('cocoa', 6);
 
-      // 3. Spawn 4 Distinct Active Dark-Holiday Enemies!
+      // 3. Spawn Active Dark-Holiday Enemies (balanced curve: ramps gently from 3 to 7!)
       this.enemies = [];
       this.enemyBolts = [];
       this.smokePuffs = [];
       this.particles = [];
       this.popups = [];
 
-      const enSpots = shuffle(walkable.filter((c) => c.d >= 9 && !used.has(keyOf(c.tx, c.ty))));
-      const spdMult = 1 + Math.min(0.35, (stageNum - 1) * 0.06);
+      const enSpots = shuffle(walkable.filter((c) => c.d >= 10 && !used.has(keyOf(c.tx, c.ty))));
+      const spdMult = 1 + Math.min(0.25, (stageNum - 1) * 0.05);
       let ei = 0;
       const spawnEn = (type, baseSpeed) => {
         const sp = enSpots[ei++ % enSpots.length] || { tx: 3, ty: 1 };
@@ -391,17 +392,17 @@
           dirX: 1, dirY: 0, facing: 1,
           speed: baseSpeed * spdMult,
           stunTimer: 0, shy: false, alive: true,
-          shootCd: 2.2 + Math.random() * 1.8,
+          shootCd: 2.8 + Math.random() * 1.8,
           alertTimer: 0, alertX: 0, alertY: 0,
           carryingPlug: false,
           animTime: Math.random() * 5,
         });
       };
 
-      for (let i = 0; i < this.stageSpec.gremlins; i++) spawnEn('gremlin', 48);
-      for (let i = 0; i < this.stageSpec.boos; i++) spawnEn('boo', 34);
-      for (let i = 0; i < this.stageSpec.imps; i++) spawnEn('imp', 52);
-      for (let i = 0; i < this.stageSpec.stalkers; i++) spawnEn('stalker', 46);
+      for (let i = 0; i < this.stageSpec.gremlins; i++) spawnEn('gremlin', 38);
+      for (let i = 0; i < this.stageSpec.boos; i++) spawnEn('boo', 26);
+      for (let i = 0; i < this.stageSpec.imps; i++) spawnEn('imp', 42);
+      for (let i = 0; i < this.stageSpec.stalkers; i++) spawnEn('stalker', 38);
 
       // 4. Spawn / Reset Players
       if (demoOnly || this.players.length === 0) {
@@ -435,8 +436,8 @@
         y: tileCenterY(this.spawnTile.ty),
         facingX: 0,
         facingY: -1,
-        hearts: 3,
-        maxHearts: 3,
+        hearts: 4,
+        maxHearts: 4,
         alive: true,
         invuln: 2.0,
         dashTimer: 0,
@@ -588,9 +589,9 @@
       }
       if (this.plugs <= 0) {
         Audio.sfx.creak();
-        this.plugHintTimer = 3.2;
-        this.addPopup('NEED A FUSE PLUG!', box.x, box.y - 12, '#ffd13b');
-        this.showBanner('FIND A RED FUSE PLUG IN THE DARK FIRST!');
+        this.plugHintTimer = 3.8;
+        this.addPopup('NEED A PLUG!', box.x, box.y - 12, '#3dff72');
+        this.showBanner('GRAB A GLOWING GREEN FUSE PLUG FIRST!');
         return;
       }
 
@@ -604,8 +605,8 @@
           grid: pipeGrid,
           flow: this.evalPipeFlow(pipeGrid),
           curC: 0, curR: 1,
-          strikes: 0, maxStrikes: 2,
-          timeLeft: 14.0, maxTime: 14.0,
+          strikes: 0, maxStrikes: 3,
+          timeLeft: 26.0, maxTime: 26.0,
           wrongFlash: 0,
         };
       } else if (kind === 'sequence') {
@@ -622,8 +623,8 @@
           showElapsed: 0,
           lastShownIdx: -1,
           curSwitch: 0,
-          strikes: 0, maxStrikes: 2,
-          timeLeft: 15.0, maxTime: 15.0,
+          strikes: 0, maxStrikes: 3,
+          timeLeft: 22.0, maxTime: 22.0,
           wrongFlash: 0,
         };
       } else {
@@ -646,12 +647,20 @@
           connected: new Set(),
           activeLeftIdx: 0,
           cursorRightIdx: 0,
-          strikes: 0, maxStrikes: 2,
-          timeLeft: 14.0, maxTime: 14.0,
+          strikes: 0, maxStrikes: 3,
+          timeLeft: 22.0, maxTime: 22.0,
           wrongFlash: 0,
         };
       }
       Audio.sfx.select();
+    }
+
+    closePuzzle(grantGrace = true) {
+      if (this.puzzle && grantGrace) {
+        const p = this.players[this.puzzle.playerIdx];
+        if (p && p.alive) p.invuln = Math.max(p.invuln, 1.0);
+      }
+      this.puzzle = null;
     }
 
     registerPuzzleStrike() {
@@ -666,7 +675,7 @@
     }
 
     blowJunctionBox(box) {
-      this.puzzle = null;
+      this.closePuzzle(true);
       box.blownTimer = 15.0; // 15-second smoking lockout!
       this.plugs = Math.max(0, this.plugs - 1);
       this.ensureSparePlugAvailable();
@@ -705,7 +714,7 @@
         if (nextIdx !== -1) pz.activeLeftIdx = nextIdx;
         else {
           this.completeBoxCircuit(pz.box, pz.maxTime - pz.timeLeft);
-          this.puzzle = null;
+          this.closePuzzle(true);
         }
       } else {
         this.registerPuzzleStrike();
@@ -720,7 +729,7 @@
       Audio.sfx.select();
       if (pz.flow.solved) {
         this.completeBoxCircuit(pz.box, pz.maxTime - pz.timeLeft);
-        this.puzzle = null;
+        this.closePuzzle(true);
       }
     }
 
@@ -732,7 +741,7 @@
         Audio.sfx.enemyPop(pz.stepIdx);
         if (pz.stepIdx >= pz.seq.length) {
           this.completeBoxCircuit(pz.box, pz.maxTime - pz.timeLeft);
-          this.puzzle = null;
+          this.closePuzzle(true);
         }
       } else {
         pz.stepIdx = 0;
@@ -836,7 +845,7 @@
 
       if (this.state === 'playing') {
         if (this.puzzle) {
-          if (code === 'Escape' || code === 'KeyE') { this.puzzle = null; Audio.sfx.select(); return; }
+          if (code === 'Escape' || code === 'KeyE') { this.closePuzzle(true); Audio.sfx.select(); return; }
           if (code === 'KeyW' || code === 'ArrowUp') this.handlePuzzleDir(0, -1);
           else if (code === 'KeyS' || code === 'ArrowDown') this.handlePuzzleDir(0, 1);
           else if (code === 'KeyA' || code === 'ArrowLeft') this.handlePuzzleDir(-1, 0);
@@ -870,7 +879,7 @@
       if (this.state === 'playing' && this.puzzle) {
         const pz = this.puzzle;
         if (lx >= 340 && lx <= 368 && ly >= 46 && ly <= 74) {
-          this.puzzle = null; Audio.sfx.select(); return;
+          this.closePuzzle(true); Audio.sfx.select(); return;
         }
         if (pz.kind === 'wires') {
           const count = pz.leftWires.length;
@@ -954,7 +963,7 @@
             else if (pad.just.left) this.handlePuzzleDir(-1, 0);
             else if (pad.just.right) this.handlePuzzleDir(1, 0);
             else if (pad.just.a || pad.just.x || pad.just.rt) this.handlePuzzleConfirm();
-            else if (pad.just.b) { this.puzzle = null; Audio.sfx.select(); }
+            else if (pad.just.b) { this.closePuzzle(true); Audio.sfx.select(); }
           }
           return;
         }
@@ -1123,10 +1132,11 @@
         this.updatePlayer(p, dt);
       }
 
-      // Enemies stay LIVE and prowl slowly while wiring (slower in 1P so you feel tension without unfair instant-ko!)
-      const enemyDt = (this.puzzle && this.players.length === 1) ? dt * 0.45 : dt;
-      for (const en of this.enemies) this.updateEnemy(en, enemyDt);
-      this.updateEnemyBolts(enemyDt);
+      // Enemies hold off completely during 1P puzzles (and never strike the solving player in 2P!)
+      if (!this.puzzle || this.players.length > 1) {
+        for (const en of this.enemies) this.updateEnemy(en, dt);
+        this.updateEnemyBolts(dt);
+      }
       this.updateParticlesAndPopups(dt);
       this.updateRecords();
 
@@ -1158,17 +1168,17 @@
 
       const inp = this.readPlayerInput(p.index);
 
-      // Rubber-Boot Static Zap Dash (stuns Gremlins/Stalkers & knocks stolen Plugs off Imps!)
+      // Rubber-Boot Static Zap Dash (fast recharge! Stuns Gremlins/Stalkers & knocks stolen Plugs off Imps!)
       if (inp.dashJust && p.dashCd <= 0) {
-        p.dashTimer = 0.34;
-        p.dashCd = 2.6;
+        p.dashTimer = 0.36;
+        p.dashCd = 1.8;
         Audio.sfx.jump();
         this.spawnBurst(p.x, p.y, '#6be6ff', 10);
         // Frost Stalkers nearby hear loud Zap-Dashes!
-        this.alertEnemiesToNoise(p.x, p.y, 130, 4.5);
+        this.alertEnemiesToNoise(p.x, p.y, 110, 4.0);
         for (const en of this.enemies) {
-          if (en.alive && Math.hypot(en.x - p.x, en.y - p.y) < 38) {
-            en.stunTimer = 3.0;
+          if (en.alive && Math.hypot(en.x - p.x, en.y - p.y) < 48) {
+            en.stunTimer = 3.8;
             Audio.sfx.emp();
             if (en.carryingPlug) {
               en.carryingPlug = false;
@@ -1190,7 +1200,7 @@
         }
       }
 
-      const speed = p.dashTimer > 0 ? 116 : 72;
+      const speed = p.dashTimer > 0 ? 126 : 78;
       if (inp.mx !== 0 || inp.my !== 0) {
         const mag = Math.hypot(inp.mx, inp.my) || 1;
         p.facingX = inp.mx / mag;
@@ -1229,9 +1239,9 @@
           if (pk.type === 'plug') {
             this.plugs++;
             this.score += 75;
-            this.addPopup('+1 FUSE PLUG!', pk.x, pk.y - 8, '#ff4d5a');
+            this.addPopup('+1 FUSE PLUG!', pk.x, pk.y - 8, '#3dff72');
           } else if (pk.type === 'battery') {
-            p.batteryTimer = 11.0;
+            p.batteryTimer = 12.0;
             this.score += 100;
             this.addPopup('BRIGHT LANTERN!', pk.x, pk.y - 8, '#ffe866');
           } else {
@@ -1240,7 +1250,7 @@
             this.score += 100;
             this.addPopup('COCOA +1 HEART!', pk.x, pk.y - 8, '#ff77a8');
           }
-          this.spawnBurst(pk.x, pk.y, '#ffd13b', 8);
+          this.spawnBurst(pk.x, pk.y, pk.type === 'plug' ? '#3dff72' : '#ffd13b', 9);
         }
       }
     }
@@ -1281,6 +1291,10 @@
       return pick;
     }
 
+    isSolvingPlayer(p) {
+      return !!(this.puzzle && this.puzzle.playerIdx === p.index);
+    }
+
     updateEnemy(en, dt) {
       if (!en.alive) return;
       en.animTime += dt;
@@ -1293,8 +1307,12 @@
       const living = this.players.filter((p) => p.alive);
       if (living.length === 0) return;
 
-      let targetP = living[0], pDist = Infinity;
-      for (const p of living) {
+      // Never target a player currently solving a puzzle!
+      const activeTargets = living.filter((p) => !this.isSolvingPlayer(p));
+      if (activeTargets.length === 0) return;
+
+      let targetP = activeTargets[0], pDist = Infinity;
+      for (const p of activeTargets) {
         const dd = Math.hypot(p.x - en.x, p.y - en.y);
         if (dd < pDist) { pDist = dd; targetP = p; }
       }
@@ -1306,40 +1324,41 @@
         if (pDist > 4) {
           const nx = en.x + ((targetP.x - en.x) / pDist) * en.speed * dt;
           const ny = en.y + ((targetP.y - en.y) / pDist) * en.speed * dt;
-          if (!this.isInsideLitZone(nx, ny)) { en.x = nx; en.y = ny; }
+          const tooCloseSolver = this.puzzle && Math.hypot(nx - this.players[this.puzzle.playerIdx].x, ny - this.players[this.puzzle.playerIdx].y) < 26;
+          if (!this.isInsideLitZone(nx, ny) && !tooCloseSolver) { en.x = nx; en.y = ny; }
           en.facing = targetP.x < en.x ? -1 : 1;
         }
       } else {
         // 2. Blue Spark Gremlin — hunts Santa + fires Spark Bolts!
         // 3. Red Wire-Snapper Imp — snatches loose Fuse Plugs & runs away!
-        // 4. Slate Frost Stalker — sprints aggressively to blown-fuse / dash noise!
+        // 4. Slate Frost Stalker — sprints toward blown-fuse / dash noise!
         let goalX = targetP.x, goalY = targetP.y, flee = false;
         let moveSpd = en.speed;
 
         if (en.type === 'gremlin') {
           if (en.alertTimer > 0 && pDist > 96) {
             goalX = en.alertX; goalY = en.alertY;
-            moveSpd *= 1.18;
-          } else if (pDist < 120) {
-            moveSpd *= 1.15;
+            moveSpd *= 1.12;
+          } else if (pDist < 110) {
+            moveSpd *= 1.1;
           }
-          // Active Spark Bolt shot!
+          // Active Spark Bolt shot (never shoots while any puzzle is open!)
           en.shootCd -= dt;
-          if (en.shootCd <= 0 && pDist < 125 && !this.puzzle) {
-            en.shootCd = Math.max(2.0, 3.3 - this.stage * 0.2);
+          if (en.shootCd <= 0 && pDist < 118 && !this.puzzle) {
+            en.shootCd = Math.max(2.6, 3.8 - this.stage * 0.18);
             const ang = Math.atan2(targetP.y - en.y, targetP.x - en.x);
             this.enemyBolts.push({
               x: en.x, y: en.y,
-              vx: Math.cos(ang) * 96,
-              vy: Math.sin(ang) * 96,
-              life: 2.2,
+              vx: Math.cos(ang) * 74,
+              vy: Math.sin(ang) * 74,
+              life: 2.0,
             });
             Audio.sfx.frost();
           }
         } else if (en.type === 'imp') {
           if (en.carryingPlug) {
             flee = true;
-            moveSpd *= 1.12;
+            moveSpd *= 1.08;
           } else {
             // Hunt nearest loose Fuse Plug to snatch it!
             let nearPlug = null, plugD = Infinity;
@@ -1349,7 +1368,7 @@
                 if (d < plugD) { plugD = d; nearPlug = pk; }
               }
             }
-            if (nearPlug && plugD < 150) {
+            if (nearPlug && plugD < 130) {
               goalX = nearPlug.x; goalY = nearPlug.y;
               if (plugD < 9) {
                 nearPlug.taken = true;
@@ -1362,10 +1381,10 @@
         } else if (en.type === 'stalker') {
           if (en.alertTimer > 0) {
             goalX = en.alertX; goalY = en.alertY;
-            moveSpd *= 1.52; // rushes fast toward blown fuses & loud noises!
+            moveSpd *= 1.32;
             if (Math.hypot(en.x - en.alertX, en.y - en.alertY) < 18) en.alertTimer = 0;
-          } else if (pDist < 95) {
-            moveSpd *= 1.28;
+          } else if (pDist < 90) {
+            moveSpd *= 1.16;
           }
         }
 
@@ -1381,18 +1400,18 @@
           }
         }
         const nx = en.x + en.dirX * step, ny = en.y + en.dirY * step;
-        if (this.canWalkPixel(nx, ny)) { en.x = nx; en.y = ny; }
+        const tooCloseSolver = this.puzzle && Math.hypot(nx - this.players[this.puzzle.playerIdx].x, ny - this.players[this.puzzle.playerIdx].y) < 26;
+        if (this.canWalkPixel(nx, ny) && !tooCloseSolver) { en.x = nx; en.y = ny; }
         else { en.dirX = -en.dirX; en.dirY = -en.dirY; }
         if (en.dirX !== 0) en.facing = en.dirX;
       }
 
-      // Check contact hit against players (if an enemy reaches you while wiring, it interrupts the puzzle!)
-      for (const p of living) {
+      // Check contact hit against players (NEVER strikes a player solving a puzzle!)
+      for (const p of activeTargets) {
         if (p.invuln > 0 || p.dashTimer > 0) continue;
         if (Math.hypot(p.x - en.x, p.y - en.y) < 10) {
-          if (this.puzzle && this.puzzle.playerIdx === p.index) this.puzzle = null;
           this.hurtPlayer(p);
-          en.stunTimer = 1.8;
+          en.stunTimer = 2.0;
           break;
         }
       }
@@ -1407,9 +1426,8 @@
         let dead = b.life <= 0 || this.isWall(Math.floor(b.x / TILE), Math.floor(b.y / TILE));
         if (!dead) {
           for (const p of this.players) {
-            if (!p.alive || p.invuln > 0 || p.dashTimer > 0) continue;
+            if (!p.alive || p.invuln > 0 || p.dashTimer > 0 || this.isSolvingPlayer(p)) continue;
             if (Math.hypot(p.x - b.x, p.y - b.y) < 8) {
-              if (this.puzzle && this.puzzle.playerIdx === p.index) this.puzzle = null;
               this.hurtPlayer(p);
               dead = true;
               break;
@@ -1578,17 +1596,25 @@
         this.drawSprite(spr, cx, cy, false, 1.15);
       }
 
-      // Pickups (Fuse Plugs, Lantern Batteries & Hot Cocoa)
+      // Pickups (Friendly Glowing Green Fuse Plugs, Lantern Batteries & Hot Cocoa!)
       for (const pk of this.pickups) {
         if (pk.taken) continue;
-        const cx = OFF_X + pk.x, cy = OFF_Y + pk.y + Math.sin(this.tick * 0.14 + pk.tx) * 1.2;
-        const glow = pk.type === 'plug' ? 'rgba(255, 77, 90, 0.34)'
-          : pk.type === 'battery' ? 'rgba(255, 232, 102, 0.28)'
-            : 'rgba(255, 119, 168, 0.28)';
-        ctx.fillStyle = glow;
-        ctx.beginPath(); ctx.arc(cx, OFF_Y + pk.y, 6.5, 0, Math.PI * 2); ctx.fill();
-        const spr = pk.type === 'plug' ? GameSprites.plug : pk.type === 'battery' ? GameSprites.battery : this.common.cocoa;
-        this.drawSprite(spr, cx, cy, false, 1.15);
+        const bob = Math.sin(this.tick * 0.14 + pk.tx) * 1.8;
+        const cx = OFF_X + pk.x, cy = OFF_Y + pk.y + bob;
+        if (pk.type === 'plug') {
+          const pulseR = 7.5 + Math.sin(this.tick * 0.16 + pk.tx) * 1.5;
+          ctx.fillStyle = 'rgba(61, 255, 114, 0.34)';
+          ctx.beginPath(); ctx.arc(cx, OFF_Y + pk.y, pulseR, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 232, 102, 0.85)';
+          ctx.beginPath(); ctx.arc(cx, OFF_Y + pk.y, pulseR, 0, Math.PI * 2); ctx.stroke();
+          this.drawSprite(GameSprites.plug, cx, cy - 1, false, 1.25);
+        } else {
+          const glow = pk.type === 'battery' ? 'rgba(255, 232, 102, 0.30)' : 'rgba(255, 119, 168, 0.30)';
+          ctx.fillStyle = glow;
+          ctx.beginPath(); ctx.arc(cx, OFF_Y + pk.y, 6.5, 0, Math.PI * 2); ctx.fill();
+          const spr = pk.type === 'battery' ? GameSprites.battery : this.common.cocoa;
+          this.drawSprite(spr, cx, cy, false, 1.15);
+        }
       }
 
       // 4 Distinct Dark-Holiday Enemies!
@@ -1661,16 +1687,18 @@
       // 2. Santa & Elf Warm Lanterns!
       for (const p of this.players) {
         if (!p.alive) continue;
-        const boost = p.batteryTimer > 0 ? 24 : 0;
-        punch(OFF_X + p.x, OFF_Y + p.y, 44 + boost * 0.5 + flicker, 1.0);
-        punch(OFF_X + p.x + p.facingX * 26, OFF_Y + p.y + p.facingY * 26, 62 + boost + flicker, 0.98);
+        const boost = p.batteryTimer > 0 ? 26 : 0;
+        punch(OFF_X + p.x, OFF_Y + p.y, 52 + boost * 0.5 + flicker, 1.0);
+        punch(OFF_X + p.x + p.facingX * 28, OFF_Y + p.y + p.facingY * 28, 74 + boost + flicker, 0.98);
       }
 
-      // 3. Soft center plaza glow & faint plug glints when player needs a plug!
-      punch(OFF_X + tileCenterX(this.centerTreeTile.tx), OFF_Y + tileCenterY(this.centerTreeTile.ty), 28, 0.72);
-      if (this.plugHintTimer > 0) {
-        for (const pk of this.pickups) {
-          if (!pk.taken && pk.type === 'plug') punch(OFF_X + pk.x, OFF_Y + pk.y, 24, 0.85);
+      // 3. Soft center plaza glow & friendly green-gold shimmer around loose Fuse Plugs!
+      punch(OFF_X + tileCenterX(this.centerTreeTile.tx), OFF_Y + tileCenterY(this.centerTreeTile.ty), 30, 0.75);
+      for (const pk of this.pickups) {
+        if (!pk.taken && pk.type === 'plug') {
+          const r = this.plugHintTimer > 0 ? 28 : 16;
+          const str = this.plugHintTimer > 0 ? 0.92 : 0.65;
+          punch(OFF_X + pk.x, OFF_Y + pk.y, r, str);
         }
       }
 
@@ -1731,13 +1759,18 @@
         }
       }
 
-      // Radar pulse around loose Plugs when Plug Hint triggers!
-      if (this.plugHintTimer > 0) {
-        for (const pk of this.pickups) {
-          if (!pk.taken && pk.type === 'plug') {
-            ctx.strokeStyle = '#ff4d5a';
-            ctx.beginPath(); ctx.arc(OFF_X + pk.x, OFF_Y + pk.y, 6 + (this.tick % 12), 0, Math.PI * 2); ctx.stroke();
-          }
+      // Clear friendly 'PLUG' item label & radar ring so Fuse Plugs are unmistakably collectibles!
+      for (const pk of this.pickups) {
+        if (pk.taken || pk.type !== 'plug') continue;
+        const cx = OFF_X + pk.x, cy = OFF_Y + pk.y;
+        const nearP = this.players.some((p) => p.alive && Math.hypot(p.x - pk.x, p.y - pk.y) < 105);
+        if (this.plugHintTimer > 0) {
+          ctx.strokeStyle = '#3dff72';
+          ctx.beginPath(); ctx.arc(cx, cy, 6 + (this.tick % 12), 0, Math.PI * 2); ctx.stroke();
+        }
+        if (nearP || this.plugHintTimer > 0 || this.isInsideLitZone(pk.x, pk.y)) {
+          const bob = Math.sin(this.tick * 0.14 + pk.tx) * 1.4;
+          Font.draw(ctx, 'PLUG', cx, Math.round(cy - 14 + bob), '#3dff72', 1, 'center', '#080e1c');
         }
       }
 
@@ -1756,7 +1789,7 @@
           ctx.fillRect(Math.round(cx + ox), Math.round(cy - 3), 2, 2);
           ctx.fillRect(Math.round(cx + ox + 3), Math.round(cy - 3), 2, 2);
           if (en.carryingPlug) {
-            ctx.fillStyle = '#ff4d5a';
+            ctx.fillStyle = '#3dff72';
             ctx.fillRect(Math.round(cx - 2), Math.round(cy - 11), 4, 3);
           }
         }
@@ -1905,9 +1938,9 @@
       if (p1) {
         for (let h = 0; h < p1.maxHearts; h++) {
           const spr = h < p1.hearts ? this.common.heart : this.common.heartEmpty;
-          ctx.drawImage(spr.right, 8 + h * 11, 9);
+          ctx.drawImage(spr.right, 6 + h * 10, 9);
         }
-        Font.draw(ctx, `PLUGS:${this.plugs}`, 48, 9, this.plugs > 0 ? '#ff4d5a' : '#9cb2db', 1, 'left');
+        Font.draw(ctx, `PLUGS:${this.plugs}`, 52, 9, this.plugs > 0 ? '#3dff72' : '#9cb2db', 1, 'left');
       }
 
       const fixedN = this.boxes.filter((b) => b.fixed).length;
@@ -1990,7 +2023,7 @@
       ctx.strokeStyle = '#ffd13b';
       ctx.strokeRect(62.5, 62.5, W - 125, 145);
       Font.draw(ctx, 'PAUSED', W / 2, 76, '#ffd13b', 2, 'center');
-      Font.draw(ctx, 'GATHER RED FUSE PLUGS BEFORE OPENING BREAKER BOXES!', W / 2, 110, '#6be6ff', 1, 'center');
+      Font.draw(ctx, 'GRAB GLOWING GREEN FUSE PLUGS TO OPEN BREAKER BOXES!', W / 2, 110, '#3dff72', 1, 'center');
       Font.draw(ctx, 'FAILING BLOWS THE FUSE FOR 15S & ALERTS MONSTERS!', W / 2, 126, '#ff77a8', 1, 'center');
       Font.draw(ctx, this.gamepadActive ? '[A/START] RESUME - [X] RESTART - [B] TITLE' : '[P/SPACE] RESUME - [R] RESTART - [T] TITLE', W / 2, 158, '#ffffff', 1, 'center');
       Font.draw(ctx, `[M] MUTE - [B] MUSIC - [N] KNIT: ${this.knitMode.toUpperCase()}`, W / 2, 180, '#ffd13b', 1, 'center');

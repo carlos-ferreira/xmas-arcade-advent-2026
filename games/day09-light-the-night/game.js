@@ -509,53 +509,137 @@
     }
 
     // ===== 3 CREATIVE ELECTRICAL PUZZLES + 15s BLOWN FUSE FAILURE! =====
-    buildPipePuzzleGrid() {
-      // Guaranteed valid path across 3x3 from (0,1) entering W(8) to (2,1) exiting E(2)!
-      const patterns = [
-        // Straight across middle
-        [
-          [6, 10, 12],
-          [10, 10, 10], // row 1: W-E, W-E, W-E
-          [3, 10, 9],
-        ],
-        // Up-over detour: (0,1) W-N(9) -> (0,0) S-E(6) -> (1,0) W-E(10) -> (2,0) W-S(12) -> (2,1) N-E(3)
-        [
-          [6, 10, 12],
-          [9, 10, 3],
-          [3, 10, 9],
-        ],
-        // Down-under detour: (0,1) W-S(12) -> (0,2) N-E(3) -> (1,2) W-E(10) -> (2,2) W-N(9) -> (2,1) S-E(6)
-        [
-          [6, 10, 12],
-          [12, 10, 6],
-          [3, 10, 9],
-        ],
-        // S-curve: (0,1) W-N(9) -> (0,0) S-E(6) -> (1,0) W-S(12) -> (1,1) N-S(5) -> (1,2) N-E(3) -> (2,2) W-N(9) -> (2,1) S-E(6)
-        [
-          [6, 12, 12],
-          [9, 5, 6],
-          [3, 3, 9],
-        ],
-      ];
-      const base = patterns[Math.floor(Math.random() * patterns.length)].map((row) => row.slice());
-      // Scramble 3-4 tiles cleanly so it's NOT already solved!
-      for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 3; c++) {
-          const turns = (r === 1 && c === 1) ? 1 : (1 + Math.floor(Math.random() * 3));
-          for (let t = 0; t < turns; t++) base[r][c] = rotateMaskCW(base[r][c]);
-        }
-      }
-      if (this.evalPipeFlow(base).solved) {
-        base[1][0] = rotateMaskCW(base[1][0]);
-      }
-      return base;
+    getPipeLayout(pz) {
+      const cell = pz.rows >= 4 ? 28 : 34;
+      const gx0 = Math.round(W / 2 - (pz.cols * cell) / 2);
+      const gy0 = Math.round(145 - (pz.rows * cell) / 2);
+      return { gx0, gy0, cell };
     }
 
-    evalPipeFlow(grid) {
-      const lit = Array.from({ length: 3 }, () => [false, false, false]);
-      if ((grid[1][0] & 8) === 0) return { lit, solved: false };
-      const q = [[0, 1]];
-      lit[1][0] = true;
+    buildPipePuzzle() {
+      const cols = 4;
+      const rows = this.stage >= 3 ? 4 : 3;
+      const stepDirs = [
+        { dx: 0, dy: -1, bit: 1, opp: 4 },
+        { dx: 1, dy: 0, bit: 2, opp: 8 },
+        { dx: 0, dy: 1, bit: 4, opp: 1 },
+        { dx: -1, dy: 0, bit: 8, opp: 2 },
+      ];
+
+      const findRandomPath = (inR, outR) => {
+        const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+        const path = [[0, inR]];
+        visited[inR][0] = true;
+        const dfs = (c, r) => {
+          if (c === cols - 1 && r === outR) return true;
+          const dirs = stepDirs.slice();
+          for (let i = dirs.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const t = dirs[i]; dirs[i] = dirs[j]; dirs[j] = t;
+          }
+          for (const d of dirs) {
+            const nc = c + d.dx, nr = r + d.dy;
+            if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || visited[nr][nc]) continue;
+            visited[nr][nc] = true;
+            path.push([nc, nr]);
+            if (dfs(nc, nr)) return true;
+            path.pop();
+            visited[nr][nc] = false;
+          }
+          return false;
+        };
+        dfs(0, inR);
+        return path;
+      };
+
+      const countBends = (path) => {
+        let bends = 0;
+        let prevDx = 1, prevDy = 0; // enters from W -> moving E
+        for (let i = 1; i < path.length; i++) {
+          const dx = path[i][0] - path[i - 1][0];
+          const dy = path[i][1] - path[i - 1][1];
+          if (dx !== prevDx || dy !== prevDy) bends++;
+          prevDx = dx; prevDy = dy;
+        }
+        if (prevDx !== 1 || prevDy !== 0) bends++; // exits E
+        return bends;
+      };
+
+      // Sample varied procedural paths with randomized IN/OUT rows & genuine winding bends!
+      let best = null;
+      const minLen = cols + 1;
+      const maxLen = Math.min(cols * rows - 1, cols + rows + 3);
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const inR = Math.floor(Math.random() * rows);
+        const outR = Math.floor(Math.random() * rows);
+        const path = findRandomPath(inR, outR);
+        const bends = countBends(path);
+        const sig = `${inR}:${outR}:${path.map((p) => `${p[0]},${p[1]}`).join(';')}`;
+        const goodShape = path.length >= minLen && path.length <= maxLen && bends >= 2;
+        if (goodShape && sig !== this.lastPipeSig) {
+          best = { inR, outR, path, sig };
+          break;
+        }
+        if (!best || (bends >= 2 && sig !== this.lastPipeSig)) {
+          best = { inR, outR, path, sig };
+        }
+      }
+      this.lastPipeSig = best.sig;
+
+      // Build exact solved bitmasks along the procedural path
+      const solved = Array.from({ length: rows }, () => Array(cols).fill(0));
+      const { inR, outR, path } = best;
+      solved[inR][0] |= 8; // West IN lead
+      solved[outR][cols - 1] |= 2; // East OUT lead
+      for (let i = 0; i < path.length - 1; i++) {
+        const [c1, r1] = path[i];
+        const [c2, r2] = path[i + 1];
+        const d = stepDirs.find((s) => s.dx === c2 - c1 && s.dy === r2 - r1);
+        if (d) {
+          solved[r1][c1] |= d.bit;
+          solved[r2][c2] |= d.opp;
+        }
+      }
+
+      // Fill off-path decoy tiles with a BioShock-style mix of elbows, straights & T-junctions!
+      const decoyPool = [3, 6, 9, 12, 3, 6, 9, 12, 5, 10, 7, 11, 13, 14];
+      const grid = solved.map((row) => row.slice());
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c] === 0) {
+            grid[r][c] = decoyPool[Math.floor(Math.random() * decoyPool.length)];
+          }
+        }
+      }
+
+      // Scramble every tile randomly so the circuit starts broken & fresh!
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const isStraight = grid[r][c] === 5 || grid[r][c] === 10;
+          const turns = isStraight
+            ? (Math.random() < 0.7 ? 1 : 0)
+            : (1 + Math.floor(Math.random() * 3));
+          for (let t = 0; t < turns; t++) grid[r][c] = rotateMaskCW(grid[r][c]);
+        }
+      }
+
+      // Guarantee puzzle does not start already solved!
+      let guard = 0;
+      while (this.evalPipeFlow(grid, inR, outR).solved && guard++ < 8) {
+        const [pc, pr] = path[guard % path.length];
+        grid[pr][pc] = rotateMaskCW(grid[pr][pc]);
+      }
+
+      return { grid, solved, cols, rows, inR, outR, path };
+    }
+
+    evalPipeFlow(grid, inR = 1, outR = 1) {
+      const rows = grid.length;
+      const cols = grid[0].length;
+      const lit = Array.from({ length: rows }, () => Array(cols).fill(false));
+      if ((grid[inR][0] & 8) === 0) return { lit, solved: false };
+      const q = [[0, inR]];
+      lit[inR][0] = true;
       let head = 0;
       const stepDirs = [
         { dx: 0, dy: -1, outBit: 1, inBit: 4 },
@@ -569,14 +653,14 @@
         for (const d of stepDirs) {
           if ((m & d.outBit) === 0) continue;
           const nc = c + d.dx, nr = r + d.dy;
-          if (nc < 0 || nr < 0 || nc >= 3 || nr >= 3 || lit[nr][nc]) continue;
+          if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || lit[nr][nc]) continue;
           if ((grid[nr][nc] & d.inBit) !== 0) {
             lit[nr][nc] = true;
             q.push([nc, nr]);
           }
         }
       }
-      const solved = lit[1][2] && ((grid[1][2] & 2) !== 0);
+      const solved = lit[outR][cols - 1] && ((grid[outR][cols - 1] & 2) !== 0);
       return { lit, solved };
     }
 
@@ -597,16 +681,21 @@
 
       const kind = box.puzzleKind;
       if (kind === 'pipes') {
-        const pipeGrid = this.buildPipePuzzleGrid();
+        const built = this.buildPipePuzzle();
         this.puzzle = {
           kind: 'pipes',
           playerIdx: player.index,
           box,
-          grid: pipeGrid,
-          flow: this.evalPipeFlow(pipeGrid),
-          curC: 0, curR: 1,
+          grid: built.grid,
+          solvedGrid: built.solved,
+          cols: built.cols,
+          rows: built.rows,
+          inR: built.inR,
+          outR: built.outR,
+          flow: this.evalPipeFlow(built.grid, built.inR, built.outR),
+          curC: 0, curR: built.inR,
           strikes: 0, maxStrikes: 3,
-          timeLeft: 26.0, maxTime: 26.0,
+          timeLeft: 28.0, maxTime: 28.0,
           wrongFlash: 0,
         };
       } else if (kind === 'sequence') {
@@ -725,7 +814,7 @@
       const pz = this.puzzle;
       if (!pz || pz.kind !== 'pipes') return;
       pz.grid[r][c] = rotateMaskCW(pz.grid[r][c]);
-      pz.flow = this.evalPipeFlow(pz.grid);
+      pz.flow = this.evalPipeFlow(pz.grid, pz.inR, pz.outR);
       Audio.sfx.select();
       if (pz.flow.solved) {
         this.completeBoxCircuit(pz.box, pz.maxTime - pz.timeLeft);
@@ -812,8 +901,8 @@
         pz.cursorRightIdx = (pz.cursorRightIdx + dy + pz.rightWires.length) % pz.rightWires.length;
         Audio.sfx.select();
       } else if (pz.kind === 'pipes') {
-        if (dx !== 0) pz.curC = (pz.curC + dx + 3) % 3;
-        if (dy !== 0) pz.curR = (pz.curR + dy + 3) % 3;
+        if (dx !== 0) pz.curC = (pz.curC + dx + pz.cols) % pz.cols;
+        if (dy !== 0) pz.curR = (pz.curR + dy + pz.rows) % pz.rows;
         Audio.sfx.select();
       } else if (pz.kind === 'sequence' && dx !== 0) {
         pz.curSwitch = (pz.curSwitch + dx + 4) % 4;
@@ -898,9 +987,9 @@
             }
           }
         } else if (pz.kind === 'pipes') {
-          const gx0 = 186, gy0 = 88, cell = 36;
-          for (let r = 0; r < 3; r++) {
-            for (let c = 0; c < 3; c++) {
+          const { gx0, gy0, cell } = this.getPipeLayout(pz);
+          for (let r = 0; r < pz.rows; r++) {
+            for (let c = 0; c < pz.cols; c++) {
               const x0 = gx0 + c * cell, y0 = gy0 + r * cell;
               if (lx >= x0 && lx <= x0 + cell && ly >= y0 && ly <= y0 + cell) {
                 pz.curC = c; pz.curR = r;
@@ -1875,15 +1964,17 @@
         }
         Font.draw(ctx, 'TAP MATCHING COLOR OR UP/DOWN + A/SPACE!', W / 2, 218, '#cce4ff', 1, 'center');
       } else if (pz.kind === 'pipes') {
-        const gx0 = 186, gy0 = 88, cell = 36;
-        // IN / OUT power leads!
-        Font.draw(ctx, 'IN', gx0 - 18, gy0 + cell + 14, '#3dff72', 1, 'center');
-        ctx.fillStyle = '#3dff72'; ctx.fillRect(gx0 - 8, gy0 + cell + 15, 8, 6);
-        Font.draw(ctx, 'OUT', gx0 + cell * 3 + 18, gy0 + cell + 14, '#ffd13b', 1, 'center');
-        ctx.fillStyle = '#ffd13b'; ctx.fillRect(gx0 + cell * 3, gy0 + cell + 15, 8, 6);
+        const { gx0, gy0, cell } = this.getPipeLayout(pz);
+        const inY = gy0 + pz.inR * cell + Math.floor(cell / 2);
+        const outY = gy0 + pz.outR * cell + Math.floor(cell / 2);
+        // Dynamic randomized IN / OUT power leads!
+        Font.draw(ctx, 'IN', gx0 - 18, inY - 3, '#3dff72', 1, 'center');
+        ctx.fillStyle = '#3dff72'; ctx.fillRect(gx0 - 8, inY - 3, 8, 6);
+        Font.draw(ctx, 'OUT', gx0 + cell * pz.cols + 18, outY - 3, '#ffd13b', 1, 'center');
+        ctx.fillStyle = '#ffd13b'; ctx.fillRect(gx0 + cell * pz.cols, outY - 3, 8, 6);
 
-        for (let r = 0; r < 3; r++) {
-          for (let c = 0; c < 3; c++) {
+        for (let r = 0; r < pz.rows; r++) {
+          for (let c = 0; c < pz.cols; c++) {
             const x0 = gx0 + c * cell, y0 = gy0 + r * cell;
             const lit = pz.flow.lit[r][c];
             ctx.fillStyle = lit ? '#16382c' : '#1b2b4a';
@@ -1895,12 +1986,14 @@
 
             const m = pz.grid[r][c];
             const cx = x0 + cell / 2, cy = y0 + cell / 2;
+            const pw = cell <= 28 ? 5 : 6;
+            const hp = Math.floor(pw / 2);
             ctx.fillStyle = lit ? '#3dff72' : '#7b95c4';
-            ctx.fillRect(cx - 3, cy - 3, 6, 6);
-            if (m & 1) ctx.fillRect(cx - 3, y0 + 2, 6, cell / 2 - 2);
-            if (m & 2) ctx.fillRect(cx, cy - 3, cell / 2 - 2, 6);
-            if (m & 4) ctx.fillRect(cx - 3, cy, 6, cell / 2 - 2);
-            if (m & 8) ctx.fillRect(x0 + 2, cy - 3, cell / 2 - 2, 6);
+            ctx.fillRect(cx - hp, cy - hp, pw, pw);
+            if (m & 1) ctx.fillRect(cx - hp, y0 + 2, pw, cell / 2 - 2);
+            if (m & 2) ctx.fillRect(cx, cy - hp, cell / 2 - 2, pw);
+            if (m & 4) ctx.fillRect(cx - hp, cy, pw, cell / 2 - 2);
+            if (m & 8) ctx.fillRect(x0 + 2, cy - hp, cell / 2 - 2, pw);
           }
         }
         Font.draw(ctx, 'TAP TILE OR MOVE + A/SPACE TO ROTATE!', W / 2, 218, '#cce4ff', 1, 'center');

@@ -39,10 +39,26 @@
     global.location.href = entry.path + suffix;
   }
 
-  // Render all 30 Advent Doors
+  // Render all 30 Advent Doors (with Jewel CD Case cover previews!)
   let readyCount = 0;
-  let totalStars = 0;
   const doorEls = [];
+  const statBindings = [];
+
+  function formatStars(stars) {
+    return `${stars >= 1 ? '★' : '☆'}${stars >= 2 ? '★' : '☆'}${stars >= 3 ? '★' : '☆'}`;
+  }
+
+  function refreshDoorStats() {
+    let totalStars = 0;
+    statBindings.forEach((b) => {
+      const hi = Storage.getHighScore(b.entry.id, 0);
+      const stars = Storage.getStars(b.entry.id);
+      totalStars += stars;
+      if (b.starsEl) b.starsEl.textContent = formatStars(stars);
+      if (b.hiEl) b.hiEl.textContent = `HI ${String(hi).padStart(6, '0')}`;
+    });
+    starsEl.textContent = `${totalStars} / ${readyCount * 3}`;
+  }
 
   days.forEach((entry, idx) => {
     const el = document.createElement('button');
@@ -50,39 +66,58 @@
     el.className = 'door ' + (entry.ready ? 'ready' : 'locked');
     el.style.setProperty('--accent', entry.accent);
 
-    const dayLabel = 'DAY ' + String(entry.day).padStart(2, '0');
+    const dayNum = String(entry.day).padStart(2, '0');
+    const dayLabel = 'DAY ' + dayNum;
     if (entry.ready) {
       readyCount++;
       const hi = Storage.getHighScore(entry.id, 0);
       const stars = Storage.getStars(entry.id);
-      totalStars += stars;
-      const starStr = `${stars >= 1 ? '★' : '☆'}${stars >= 2 ? '★' : '☆'}${stars >= 3 ? '★' : '☆'}`;
+      const artHtml = entry.thumb
+        ? `<img class="case-art" src="${entry.thumb}" alt="${entry.title} cover art" loading="lazy" decoding="async" />`
+        : `<div class="case-art-fallback">${entry.icon || entry.title}</div>`;
       el.innerHTML = `
-        <div>
-          <div class="door-top">
-            <span class="day-num">${dayLabel}</span>
+        <div class="jewel-case" aria-hidden="true">
+          <div class="case-spine"><span class="spine-code">D${dayNum}</span></div>
+          <div class="case-cover">
+            ${artHtml}
+            <span class="case-day-tag">${dayLabel}</span>
             <span class="players-badge">${entry.players}</span>
+            <span class="case-sheen"></span>
           </div>
+        </div>
+        <div class="door-meta">
           <div class="door-title">${entry.title}</div>
           <div class="door-genre">${entry.genre}</div>
-        </div>
-        <div class="door-footer">
-          <span class="stars">${starStr}</span>
-          <span>HI ${String(hi).padStart(6, '0')}</span>
+          <div class="door-footer">
+            <span class="stars">${formatStars(stars)}</span>
+            <span class="hi-score">HI ${String(hi).padStart(6, '0')}</span>
+          </div>
         </div>
       `;
+      statBindings.push({
+        entry,
+        starsEl: el.querySelector('.stars'),
+        hiEl: el.querySelector('.hi-score'),
+      });
     } else {
       el.innerHTML = `
-        <div>
-          <div class="door-top">
-            <span class="day-num">${dayLabel}</span>
+        <div class="jewel-case locked-case" aria-hidden="true">
+          <div class="case-spine"><span class="spine-code">D${dayNum}</span></div>
+          <div class="case-cover locked-cover">
+            <span class="case-day-tag">${dayLabel}</span>
+            <span class="locked-ribbon-h"></span>
+            <span class="locked-ribbon-v"></span>
+            <span class="locked-seal">DEC ${entry.day}</span>
+            <span class="case-sheen"></span>
           </div>
+        </div>
+        <div class="door-meta">
           <div class="door-title">WRAPPED GIFT</div>
           <div class="door-genre">COMING SOON</div>
-        </div>
-        <div class="door-footer">
-          <span>DEC ${entry.day}</span>
-          <span>LOCKED</span>
+          <div class="door-footer">
+            <span>DEC ${entry.day}</span>
+            <span>LOCKED</span>
+          </div>
         </div>
       `;
     }
@@ -97,12 +132,27 @@
   });
 
   unlockedEl.textContent = `${readyCount} / 30`;
-  starsEl.textContent = `${totalStars} / ${readyCount * 3}`;
+  refreshDoorStats();
+
+  // Keep stars & hi-scores in sync after async IDB/disk hydration or browser bfcache return!
+  Storage.onSync = refreshDoorStats;
+  if (global.addEventListener) {
+    global.addEventListener('pageshow', () => {
+      refreshDoorStats();
+      if (typeof Storage.syncLocalServer === 'function') Storage.syncLocalServer();
+    });
+  }
+  if (document.addEventListener) {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshDoorStats();
+    });
+  }
 
   function getCols() {
+    if (isDeck) return 6;
     if (global.innerWidth <= 600) return 2;
-    if (global.innerWidth <= 960) return 4;
-    return 6;
+    if (global.innerWidth <= 960) return 3;
+    return 5;
   }
 
   function selectIndex(idx) {

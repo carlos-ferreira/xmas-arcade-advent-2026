@@ -11,6 +11,7 @@
       accent: '#d92128',
       icon: 'SNOWMAN',
       path: 'games/day01-backup-claus/index.html',
+      thumb: 'art/day01.svg',
       players: '1-2P',
     },
     2: {
@@ -20,6 +21,7 @@
       accent: '#1fa845',
       icon: 'NVG SANTA',
       path: 'games/day02-silent-night-ops/index.html',
+      thumb: 'art/day02.svg',
       players: '1-2P',
     },
     3: {
@@ -29,6 +31,7 @@
       accent: '#ffd13b',
       icon: 'RUN SANTA',
       path: 'games/day03-rooftop-rush/index.html',
+      thumb: 'art/day03.svg',
       players: '1-2P',
     },
     4: {
@@ -38,6 +41,7 @@
       accent: '#6be6ff',
       icon: 'FROST SANTA',
       path: 'games/day04-santa-survivors/index.html',
+      thumb: 'art/day04.svg',
       players: '1-2P',
     },
     5: {
@@ -47,6 +51,7 @@
       accent: '#ff77a8',
       icon: 'SLEIGH',
       path: 'games/day05-sleigh-surfers/index.html',
+      thumb: 'art/day05.svg',
       players: '1-2P',
     },
     6: {
@@ -56,6 +61,7 @@
       accent: '#3dff72',
       icon: '3D SLEIGH',
       path: 'games/day06-sleigh-surfers-3d/index.html',
+      thumb: 'art/day06.svg',
       players: '1-2P',
     },
     7: {
@@ -65,6 +71,7 @@
       accent: '#ff9f43',
       icon: 'SUPER SANTA',
       path: 'games/day07-super-santa-bros/index.html',
+      thumb: 'art/day07.svg',
       players: '1-2P',
     },
     8: {
@@ -74,6 +81,7 @@
       accent: '#c8ff2e',
       icon: 'BONE MAZE',
       path: 'games/day08-paws-and-presents/index.html',
+      thumb: 'art/day08.svg',
       players: '1-2P',
     },
     9: {
@@ -83,6 +91,7 @@
       accent: '#ffe866',
       icon: 'LANTERN',
       path: 'games/day09-light-the-night/index.html',
+      thumb: 'art/day09.svg',
       players: '1-2P',
     },
   };

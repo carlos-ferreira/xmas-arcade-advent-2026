@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Xmas Arcade" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="../../steam-art/icon.png" />
+  <title>DAY 11: GRAND THEFT SLEIGH — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c1528'/%3E%3Crect x='2' y='5' width='12' height='6' rx='2' fill='%23e6222c'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23ffd13b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="city.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'grand-theft-sleigh',
+      title: 'GRAND THEFT SLEIGH',
+      subtitle: 'DAY 11 &bull; 2.5D OPEN-WORLD NORTH POLE CITY &bull; 1P / 2P SHOTGUN',
+      touchPrimary: { action: 'fire', label: 'GAS / FIRE', sub: 'HOLD' },
+      touchJump: { action: 'drift', label: 'DRIFT', sub: 'TURBO' },
+      touchPills: [
+        { action: 'car', label: 'CAR / PHONE' },
+        { action: 'radio', label: 'RADIO FM' },
+      ],
+      mobileTip: 'Tap CAR / PHONE next to any sleigh, snowplow, or police cruiser to hijack it! Hit yellow ramps for Stunt Jumps &amp; dive into PAY N WRAP to clear Naughty Stars!',
+      deckStrip: [
+        ['STICK / D-PAD', 'Steer / Walk'],
+        ['A / RT', 'Gas / Drive'],
+        ['B / RB', 'Handbrake Drift &amp; Turbo'],
+        ['X', 'Snowball Blaster'],
+        ['Y', 'Hijack Car / Answer Payphone'],
+        ['LB', 'Holiday Radio FM'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Santa Driver',
+          lines: [
+            'Drive / Walk: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <em>(Solo also Arrows)</em> &bull; Drift/Turbo: <kbd>Space</kbd> / <kbd>L-Shift</kbd>',
+            'Hijack ANY Vehicle / Answer Payphone: <kbd>E</kbd> or <kbd>Enter</kbd>',
+            'Snowball Blaster (On Foot &amp; Drive-By): <kbd>F</kbd> / <kbd>X</kbd> &bull; Radio FM: <kbd>R</kbd>',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Elf Shotgun Co-op!',
+          lines: [
+            'Press <kbd>Enter</kbd> / <kbd>K</kbd> / Pad 2 Start anytime to drop in!',
+            'Press <kbd>Enter</kbd> beside P1&rsquo;s ride to hop in <strong>SHOTGUN</strong> and blast Elf-Cops out the window!',
+            'Or hijack your own Snowplow Tank &amp; tear up North Pole City together!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'Rule North Pole City!',
+          lines: [
+            'Answer ringing <strong>Green Payphones</strong> for 5 GTA Holiday Missions (Gift Express, Grinch Getaway, Stunt Mania, Elf Escape, Park Rampage!).',
+            'Watch your <strong>5-Star Naughty Meter</strong> &mdash; dive into cyan <strong>PAY &rsquo;N&rsquo; WRAP</strong> garages to repaint, repair &amp; wipe all heat!',
+          ],
+        },
+      ],
+      guide: {
+        goal: 'Explore 2.5D open-world North Pole City! Hijack 7 holiday rides, answer Green Payphones for GTA missions, launch off Stunt Ramps, and outrun 5-Star Elf Police chases!',
+        items: [
+          { icon: 'gift', color: '#e6222c', name: 'Hijack 7 Holiday Rides', desc: 'Press E / Y beside ANY Turbo Sleigh, Rocket Sled, Snowplow Tank, or Elf Cruiser!' },
+          { icon: 'star', color: '#ff4d5a', name: '5-Star Naughty Chases', desc: 'Foot Elf-Cops -> Siren Cruisers -> SWAT Plows -> 5-Star Chopper Snow-Bombs!' },
+          { icon: 'shield', color: '#3dff72', name: "PAY 'N' WRAP Garages", desc: 'Cyan dots on Radar — drive in for fresh holiday paint, full repair &amp; 0 Stars!' },
+          { icon: 'qblock', color: '#ffd13b', name: 'Green Mission Payphones', desc: '5 rotating missions: Gift Express, Grinch Getaway, Stunt Mania, Elf Escape &amp; Rampage!' },
+          { icon: 'zap', color: '#6be6ff', name: 'Stunt Ramps &amp; Drifts', desc: 'Hold Drift + Gas to leave snow skids &amp; launch off yellow ramps for Stunt Cash!' },
+          { icon: 'frost', color: '#ffffff', name: 'Snowball Blaster &amp; Radio', desc: 'Press F/X to blast Krampus bots &amp; cops; press R/LB to switch Holiday FM Radio!' },
+        ],
+        controls: 'WASD: Drive/Walk &bull; Space/B: Drift &bull; E/Y: Hijack/Phone &bull; F/X: Snowball Blast &bull; R/LB: Radio!',
+      },
+      createGame(canvas, shell) {
+        return new window.GrandTheftSleighGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

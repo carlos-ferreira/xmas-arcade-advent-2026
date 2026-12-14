@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <rect width="240" height="160" fill="#080c16"/>
+  <g>
+    <rect x="4" y="4" width="76" height="50" fill="#17386b" stroke="#080c16" stroke-width="3"/>
+    <polygon points="8,54 44,4 80,4 80,54" fill="#24579e" opacity="0.5"/>
+    <line x1="16" y1="16" x2="68" y2="16" stroke="#ffffff" stroke-width="2.5"/>
+    <ellipse cx="42" cy="28" rx="16" ry="9" fill="#d92128" stroke="#ffd13b" stroke-width="1.5"/>
+    <rect x="44" y="23" width="11" height="7" rx="2" fill="#8ce8ff"/>
+    <line x1="20" y1="28" x2="8" y2="25" stroke="#d92128" stroke-width="4"/>
+    <circle cx="9" cy="25" r="4" fill="#ffd13b"/>
+    <polygon points="46,36 30,54 64,54" fill="#ffe866" opacity="0.35"/>
+  </g>
+  <g>
+    <rect x="84" y="4" width="76" height="68" fill="#ff9f43" stroke="#080c16" stroke-width="3"/>
+    <polygon points="84,72 160,32 160,72" fill="#e65c2e" opacity="0.55"/>
+    <path d="M98,26 L124,8 L148,26 Z" fill="#d92128"/>
+    <rect x="96" y="24" width="52" height="8" rx="4" fill="#ffffff"/>
+    <circle cx="122" cy="44" r="18" fill="#ffd5b8"/>
+    <path d="M104,48 Q122,72 140,48 Z" fill="#ffffff"/>
+    <rect x="106" y="36" width="14" height="9" rx="2" fill="#0d1324" stroke="#ffd13b" stroke-width="1.2"/>
+    <rect x="124" y="36" width="14" height="9" rx="2" fill="#0d1324" stroke="#ffd13b" stroke-width="1.2"/>
+    <line x1="120" y1="40" x2="124" y2="40" stroke="#ffd13b" stroke-width="1.5"/>
+    <line x1="108" y1="39" x2="114" y2="43" stroke="#6be6ff" stroke-width="1.5"/>
+    <line x1="126" y1="39" x2="132" y2="43" stroke="#6be6ff" stroke-width="1.5"/>
+  </g>
+  <g>
+    <rect x="164" y="4" width="72" height="50" fill="#132245" stroke="#080c16" stroke-width="3"/>
+    <circle cx="182" cy="24" r="14" fill="#ff2a3c" opacity="0.45"/>
+    <circle cx="218" cy="24" r="14" fill="#38b6ff" opacity="0.45"/>
+    <rect x="176" y="24" width="48" height="22" rx="4" fill="#1b3563" stroke="#ffffff" stroke-width="1.5"/>
+    <rect x="184" y="16" width="32" height="10" rx="2" fill="#8ce8ff"/>
+    <rect x="190" y="12" width="10" height="4" fill="#ff2a3c"/>
+    <rect x="200" y="12" width="10" height="4" fill="#38b6ff"/>
+    <circle cx="184" cy="36" r="4" fill="#ffe866"/><circle cx="216" cy="36" r="4" fill="#ffe866"/>
+  </g>
+  <g>
+    <rect x="4" y="58" width="106" height="98" fill="#1c2c4d" stroke="#080c16" stroke-width="3"/>
+    <polygon points="4,156 54,84 110,84 110,156" fill="#283652"/>
+    <path d="M18,144 Q48,136 62,118" fill="none" stroke="#0e1424" stroke-width="4"/>
+    <g transform="translate(58,116) rotate(-18)">
+      <rect x="-26" y="-12" width="52" height="24" rx="5" fill="#e6222c" stroke="#ffd13b" stroke-width="2"/>
+      <rect x="-26" y="-3" width="52" height="6" fill="#ffd13b"/>
+      <rect x="4" y="-9" width="12" height="18" rx="2" fill="#8ce8ff"/>
+      <polygon points="-28,-6 -40,0 -28,6" fill="#ff9f43"/>
+    </g>
+    <text x="56" y="76" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="13" fill="#ffd13b" letter-spacing="2">★★★★★</text>
+  </g>
+  <g>
+    <rect x="114" y="58" width="122" height="98" fill="#2c194d" stroke="#080c16" stroke-width="3"/>
+    <rect x="122" y="88" width="26" height="68" fill="#182a4f" stroke="#6be6ff" stroke-width="1"/>
+    <rect x="154" y="74" width="32" height="82" fill="#8a2034" stroke="#ffd13b" stroke-width="1"/>
+    <rect x="192" y="92" width="38" height="64" fill="#1b593d" stroke="#3dff72" stroke-width="1.2"/>
+    <g fill="#ffe866">
+      <rect x="127" y="96" width="5" height="6"/><rect x="137" y="96" width="5" height="6"/>
+      <rect x="160" y="82" width="6" height="7"/><rect x="174" y="82" width="6" height="7"/>
+      <rect x="160" y="98" width="6" height="7"/><rect x="174" y="98" width="6" height="7"/>
+    </g>
+    <rect x="195" y="102" width="32" height="16" rx="2" fill="#091524" stroke="#3dff72" stroke-width="1.2"/>
+    <text x="211" y="113" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="6.5" fill="#3dff72">WRAP!</text>
+  </g>
+  <rect x="26" y="64" width="188" height="38" rx="4" fill="#080c16" fill-opacity="0.92" stroke="#ffd13b" stroke-width="2"/>
+  <text x="120" y="81" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="14" fill="#ffffff" letter-spacing="1.2">GRAND THEFT</text>
+  <text x="120" y="96" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="15" fill="#3dff72" letter-spacing="2.2">SLEIGH</text>
+</svg>

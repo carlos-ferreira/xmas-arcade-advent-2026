@@ -104,6 +104,16 @@
       thumb: 'art/day10.svg',
       players: '1-2P',
     },
+    11: {
+      id: 'grand-theft-sleigh',
+      title: 'GRAND THEFT SLEIGH',
+      genre: '2.5D OPEN-WORLD XMAS SANDBOX',
+      accent: '#ff4d5a',
+      icon: 'GTA SLEIGH',
+      path: 'games/day11-grand-theft-sleigh/index.html',
+      thumb: 'art/day11.svg',
+      players: '1-2P',
+    },
   };
 
   const DAYS = [];

@@ -1218,17 +1218,154 @@
     renderVehiclesAndPeds(ctx) {
       const vx0 = this.camX - 70, vx1 = this.camX + W + 70;
       const vy0 = this.camY - 70, vy1 = this.camY + H + 70;
-      const drawPerson = (x, y, col, isSanta = false, isElfP2 = false) => {
+      const drawPerson = (x, y, angle, animTime, col, role = 'elf', opts = {}) => {
         if (x < vx0 || x > vx1 || y < vy0 || y > vy1) return;
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(x + 2, y + 2, 5.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = isSanta ? '#d92128' : isElfP2 ? '#1fa845' : col; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = isSanta || isElfP2 ? '#ffffff' : '#ffe0c2'; ctx.beginPath(); ctx.arc(x, y - 1, 2.8, 0, Math.PI * 2); ctx.fill();
+        const moving = !!opts.moving;
+        const fleeing = !!opts.fleeing;
+        const stunned = !!opts.stunned;
+        const aiming = !!opts.aiming;
+        const coat = role === 'santa' ? '#d92128' : role === 'elfP2' ? '#1fa845' : role === 'cop' ? '#1b3563' : role === 'krampus' ? '#6b1224' : col;
+        const handCol = role === 'santa' ? '#ffffff' : role === 'elfP2' ? '#ffd13b' : role === 'cop' ? '#141e33' : role === 'krampus' ? '#ff9f43' : '#ffe0c2';
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath(); ctx.arc(x + 1.8, y + 2.2, 6.0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+
+        const stride = (moving && !stunned) ? Math.sin(animTime * 11) * 3.0 : 0;
+        const armSwing = stunned ? 0 : fleeing ? Math.sin(animTime * 18) * 2.6 : (moving ? Math.sin(animTime * 11) * 3.2 : 0);
+
+        // Stepping boots peeking front & back when walking
+        if (moving && !stunned) {
+          ctx.fillStyle = '#121826';
+          ctx.fillRect(stride - 1.6, -3.5, 3.4, 2.2);
+          ctx.fillRect(-stride - 1.6, 1.3, 3.4, 2.2);
+        }
+
+        // Swinging top-down arms + hands/mittens!
+        const hasBlaster = role === 'santa' || role === 'elfP2' || role === 'cop';
+        let lx, ly, rx, ry;
+        if (fleeing) {
+          lx = 6.2 + armSwing * 0.5; ly = -6.4;
+          rx = 6.2 - armSwing * 0.5; ry = 6.4;
+        } else {
+          lx = 2.6 - armSwing; ly = -6.8;
+          rx = hasBlaster ? (5.8 + (aiming ? 1.8 : 0)) : (2.6 + armSwing);
+          ry = hasBlaster ? 4.8 : 6.8;
+        }
+
+        const drawArm = (sx, sy, ex, ey) => {
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#0c1120'; ctx.lineWidth = 3.8;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.strokeStyle = coat; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+          ctx.fillStyle = handCol;
+          ctx.beginPath(); ctx.arc(ex, ey, 1.7, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#0c1120'; ctx.lineWidth = 0.8; ctx.stroke();
+        };
+        drawArm(0, -4.5, lx, ly);
+        drawArm(0, 4.5, rx, ry);
+
+        // Frost blaster / police baton in right hand
+        if (hasBlaster && !fleeing) {
+          ctx.fillStyle = role === 'cop' ? '#38b6ff' : '#6be6ff';
+          ctx.fillRect(rx + 0.6, ry - 1.0, 3.8, 2.0);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(rx + 3.2, ry - 0.7, 1.4, 1.4);
+        }
+
+        // Top-down oval shoulders / torso
+        ctx.save();
+        ctx.scale(0.62, 1.0);
+        ctx.fillStyle = coat;
+        ctx.beginPath(); ctx.arc(0, 0, 5.4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0c1120'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.restore();
+
+        if (role === 'santa') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(1.6, -4.2, 1.5, 8.4);
+        } else if (role === 'cop') {
+          ctx.fillStyle = '#ffd13b';
+          ctx.fillRect(-0.8, -4.6, 1.8, 1.6);
+          ctx.fillRect(-0.8, 3.0, 1.8, 1.6);
+        }
+
+        // Head facing forward (+x)
+        ctx.fillStyle = role === 'krampus' ? '#3b1520' : '#ffe0c2';
+        ctx.beginPath(); ctx.arc(1.1, 0, 2.7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0c1120'; ctx.lineWidth = 1.0; ctx.stroke();
+
+        // Holiday hats / horns so every role reads at a glance
+        if (role === 'santa') {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(2.8, 0, 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#d92128';
+          ctx.beginPath(); ctx.arc(-0.5, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0.6, -2.5, 1.3, 5.0);
+          ctx.beginPath(); ctx.arc(-3.6, 0.9, 1.4, 0, Math.PI * 2); ctx.fill();
+        } else if (role === 'elfP2') {
+          ctx.fillStyle = '#1fa845';
+          ctx.beginPath(); ctx.arc(-0.4, 0, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffd13b';
+          ctx.fillRect(0.6, -2.3, 1.1, 4.6);
+          ctx.beginPath(); ctx.arc(-3.4, 0, 1.3, 0, Math.PI * 2); ctx.fill();
+        } else if (role === 'cop') {
+          ctx.fillStyle = '#0d1b38';
+          ctx.fillRect(2.3, -2.1, 1.9, 4.2);
+          ctx.fillStyle = '#1b3563';
+          ctx.beginPath(); ctx.arc(0.3, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffd13b';
+          ctx.fillRect(1.2, -0.7, 1.3, 1.4);
+        } else if (role === 'krampus') {
+          ctx.fillStyle = '#ffd13b';
+          ctx.fillRect(0.8, -4.4, 2.2, 1.6);
+          ctx.fillRect(0.8, 2.8, 2.2, 1.6);
+          ctx.fillStyle = '#ff4d5a';
+          ctx.fillRect(2.5, -1.3, 1.1, 0.9);
+          ctx.fillRect(2.5, 0.4, 1.1, 0.9);
+        } else {
+          ctx.fillStyle = '#243454';
+          ctx.beginPath(); ctx.arc(-0.3, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0.6, -2.1, 1.0, 4.2);
+          ctx.beginPath(); ctx.arc(-2.3, 0, 1.1, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (stunned) {
+          const sa = this.tick * 0.25;
+          ctx.fillStyle = '#6be6ff';
+          ctx.fillRect(Math.cos(sa) * 5 - 1, Math.sin(sa) * 5 - 1, 2, 2);
+          ctx.fillStyle = '#ffd13b';
+          ctx.fillRect(Math.cos(sa + Math.PI) * 5 - 1, Math.sin(sa + Math.PI) * 5 - 1, 2, 2);
+        }
+
+        ctx.restore();
       };
-      for (const ped of this.peds) { if (ped.alive) drawPerson(ped.x, ped.y, ped.color); }
-      for (const cop of this.cops) { if (cop.alive) drawPerson(cop.x, cop.y, '#2962ff'); }
+      for (const ped of this.peds) {
+        if (ped.alive) {
+          drawPerson(ped.x, ped.y, ped.angle, ped.animTime, ped.color, ped.kind === 'krampus' ? 'krampus' : 'elf', {
+            moving: ped.stunTimer <= 0, fleeing: ped.fleeTimer > 0, stunned: ped.stunTimer > 0,
+          });
+        }
+      }
+      for (const cop of this.cops) {
+        if (cop.alive) {
+          drawPerson(cop.x, cop.y, cop.angle, cop.animTime, '#2962ff', 'cop', {
+            moving: cop.stunTimer <= 0, stunned: cop.stunTimer > 0, aiming: cop.shootCd > 1.8,
+          });
+        }
+      }
       for (const p of this.players) {
         if (p.alive && !p.car && !p.passengerCar && (p.invuln <= 0 || Math.floor(this.tick / 4) % 2 === 0)) {
-          drawPerson(p.x, p.y, '#d92128', !p.isElf, p.isElf);
+          drawPerson(p.x, p.y, p.angle, p.animTime, '#d92128', p.isElf ? 'elfP2' : 'santa', {
+            moving: Math.hypot(p.vx, p.vy) > 5, aiming: p.fireCd > 0.05,
+          });
         }
       }
 

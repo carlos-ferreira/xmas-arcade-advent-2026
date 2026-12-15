@@ -113,8 +113,12 @@
       this.bigBanner = null;
       this.bannerText = '';
       this.bannerTimer = 0;
+      this.faceOuchTimer = 0;
+      this.faceGrinTimer = 0;
       this.shakeTimer = 0;
       this.shakeMag = 0;
+      this.faceOuchTimer = 0;
+      this.faceGrinTimer = 0;
 
       this.camX = 1020 - W / 2;
       this.camY = 1020 - H / 2;
@@ -186,6 +190,8 @@
       this.bigBanner = null;
       this.bannerText = '';
       this.bannerTimer = 0;
+      this.faceOuchTimer = 0;
+      this.faceGrinTimer = 0;
 
       this.skids = [];
       this.shots = [];
@@ -315,6 +321,7 @@
 
     addCash(amt, x, y, label = null) {
       this.cash += amt;
+      if (amt >= 150) this.faceGrinTimer = Math.max(this.faceGrinTimer, 1.35);
       if (x !== undefined) this.addPopup(label || `+$${amt}`, x, y, '#3dff72');
       this.updateRecords();
     }
@@ -412,6 +419,7 @@
       this.missionsDone++;
       this.cash += rew;
       playSfx('stageClear');
+      this.faceGrinTimer = Math.max(this.faceGrinTimer, 2.4);
       this.showBigBanner('MISSION PASSED!', `RESPECT +$${rew}`, '#ffd13b', 2.8);
       this.mission = null;
       this.updateRecords();
@@ -589,6 +597,8 @@
       this.tick++;
       this.sirenTick += dt;
       if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      if (this.faceOuchTimer > 0) this.faceOuchTimer = Math.max(0, this.faceOuchTimer - dt);
+      if (this.faceGrinTimer > 0) this.faceGrinTimer = Math.max(0, this.faceGrinTimer - dt);
       if (this.bannerTimer > 0) this.bannerTimer = Math.max(0, this.bannerTimer - dt);
       if (this.radioTimer > 0) this.radioTimer = Math.max(0, this.radioTimer - dt);
       if (this.bigBanner) {
@@ -686,6 +696,7 @@
         }
 
         bestCar.driver = p; p.car = bestCar;
+        if (p.index === 0) this.faceGrinTimer = Math.max(this.faceGrinTimer, 1.35);
         playSfx('confirm');
         this.addPopup(bestCar.name + '!', bestCar.x, bestCar.y - 16, '#ffd13b');
         return;
@@ -847,12 +858,18 @@
         const rad = c.h * 0.55;
         const nx = c.x + c.vx * dt, ny = c.y + c.vy * dt;
         if (c.z < 12 && this.hitsBuilding(nx, c.y, rad)) {
-          if (Math.abs(c.vx) > 110 && c.driver) { c.hp -= 8; this.triggerShake(0.12, 2.0); playSfx('creak'); }
+          if (Math.abs(c.vx) > 110 && c.driver) {
+            c.hp -= 8; this.triggerShake(0.12, 2.0); playSfx('creak');
+            if (c.driver.index === 0) this.faceOuchTimer = Math.max(this.faceOuchTimer, 0.45);
+          }
           c.vx = -c.vx * 0.4;
           if (c.aiDriver) c.angle = normAngle(c.angle + Math.PI / 2);
         } else c.x = nx;
         if (c.z < 12 && this.hitsBuilding(c.x, ny, rad)) {
-          if (Math.abs(c.vy) > 110 && c.driver) { c.hp -= 8; this.triggerShake(0.12, 2.0); playSfx('creak'); }
+          if (Math.abs(c.vy) > 110 && c.driver) {
+            c.hp -= 8; this.triggerShake(0.12, 2.0); playSfx('creak');
+            if (c.driver.index === 0) this.faceOuchTimer = Math.max(this.faceOuchTimer, 0.45);
+          }
           c.vy = -c.vy * 0.4;
           if (c.aiDriver) c.angle = normAngle(c.angle + Math.PI / 2);
         } else c.y = ny;
@@ -865,6 +882,7 @@
               playSfx('unlock'); this.spawnBurst(c.x, c.y, '#3dff72', 20);
               this.addPopup(`PAY N WRAP: ${paint.name}!`, c.x, c.y - 20, '#3dff72');
               this.clearHeat('WANTED CLEARED!');
+              if (c.driver.index === 0) this.faceGrinTimer = Math.max(this.faceGrinTimer, 1.7);
               if (this.mission && this.mission.kind === 'escape') this.completeMission();
             }
           }
@@ -1070,6 +1088,7 @@
     hurtPlayer(p) {
       if (p.invuln > 0) return;
       p.hearts--; p.invuln = 1.6; playSfx('hurt');
+      if (p.index === 0) this.faceOuchTimer = 0.85;
       this.triggerShake(0.2, 3.0); this.spawnBurst(p.x, p.y, '#ff4d5a', 10);
       if (p.hearts <= 0) this.triggerBustedOrSnowedOut('SNOWED OUT!', 'WARMED UP AT NORTH POLE CLINIC!');
     }
@@ -1480,26 +1499,340 @@
       }
     }
 
+    renderSantaAvatar(ctx, px, py, size = 40) {
+      const p1 = this.players[0];
+      const hearts = p1 ? p1.hearts : 5;
+      const car = p1 && p1.car;
+      const carSpd = car ? Math.hypot(car.vx, car.vy) : 0;
+      const onFootMoving = p1 && !car && Math.hypot(p1.vx, p1.vy) > 5;
+
+      const isDead = this.state === 'gameOver' || hearts <= 0;
+      const isOuch = !isDead && this.faceOuchTimer > 0;
+      const isGrin = !isDead && !isOuch && this.faceGrinTimer > 0;
+      const isRage = !isDead && !isOuch && p1 && p1.fireCd > 0.04;
+      const isShades = !isDead && !isOuch && car && (car.drifting || car.stuntAir || carSpd > 215);
+      const isCritical = !isDead && hearts <= 1;
+      const dmg = isDead ? 3 : hearts <= 1 ? 3 : hearts <= 2 ? 2 : hearts <= 3 ? 1 : 0;
+
+      // Classic DOOM chunky steel-bevel portrait frame
+      const sirenFlash = this.wantedStars >= 2 && Math.floor(this.tick / 7) % 2 === 0;
+      const borderCol = isOuch || (isCritical && Math.floor(this.tick / 8) % 2 === 0)
+        ? '#ff4d5a'
+        : isGrin ? '#ffd13b'
+          : this.wantedStars >= 2 ? (sirenFlash ? '#ff2a3c' : '#38b6ff')
+            : '#4d6aa8';
+
+      ctx.fillStyle = '#090e1b';
+      ctx.fillRect(px, py, size, size);
+      ctx.strokeStyle = borderCol;
+      ctx.strokeRect(px + 0.5, py + 0.5, size - 1, size - 1);
+      // Inner metallic bevel
+      ctx.fillStyle = '#738ec4';
+      ctx.fillRect(px + 1, py + 1, size - 2, 1);
+      ctx.fillRect(px + 1, py + 1, 1, size - 2);
+      ctx.fillStyle = '#141e36';
+      ctx.fillRect(px + 1, py + size - 2, size - 2, 1);
+      ctx.fillRect(px + size - 2, py + 1, 1, size - 2);
+      // Corner rivets
+      ctx.fillStyle = '#b4c9f2';
+      ctx.fillRect(px + 1, py + 1, 1, 1);
+      ctx.fillRect(px + size - 2, py + 1, 1, 1);
+      ctx.fillRect(px + 1, py + size - 2, 1, 1);
+      ctx.fillRect(px + size - 2, py + size - 2, 1, 1);
+
+      const inner = size - 4; // 36x36 viewport
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px + 2, py + 2, inner, inner);
+      ctx.clip();
+      ctx.translate(px + 2, py + 2);
+
+      // Doom mugshot backdrop
+      ctx.fillStyle = '#121b30';
+      ctx.fillRect(0, 0, inner, inner);
+      ctx.fillStyle = '#1a2745';
+      ctx.fillRect(4, 0, inner - 8, inner);
+      ctx.fillStyle = '#213257';
+      ctx.fillRect(10, 0, inner - 20, inner);
+      ctx.fillStyle = 'rgba(6, 10, 20, 0.25)';
+      for (let sy = 2; sy < inner; sy += 4) ctx.fillRect(0, sy, inner, 1);
+
+      if (isDead) {
+        ctx.fillStyle = 'rgba(130, 16, 28, 0.55)';
+        ctx.fillRect(0, 0, inner, inner);
+      } else if (isOuch) {
+        ctx.fillStyle = 'rgba(235, 36, 48, 0.52)';
+        ctx.fillRect(0, 0, inner, inner);
+      } else if (isGrin) {
+        ctx.fillStyle = 'rgba(255, 209, 59, 0.20)';
+        ctx.fillRect(0, 0, inner, inner);
+      } else if (this.wantedStars >= 2) {
+        ctx.fillStyle = sirenFlash ? 'rgba(255, 42, 60, 0.24)' : 'rgba(56, 182, 255, 0.24)';
+        ctx.fillRect(0, 0, inner / 2, inner);
+        ctx.fillStyle = sirenFlash ? 'rgba(56, 182, 255, 0.24)' : 'rgba(255, 42, 60, 0.24)';
+        ctx.fillRect(inner / 2, 0, inner / 2, inner);
+      } else if (isCritical && Math.floor(this.tick / 10) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 42, 60, 0.22)';
+        ctx.fillRect(0, 0, inner, inner);
+      }
+
+      // Subtle head bob / hit jolt
+      const jx = isOuch ? Math.round(Math.sin(this.tick * 2.1) * 1.4) : 0;
+      const jy = isDead ? 2
+        : (car && carSpd > 65) ? Math.round(Math.sin(this.tick * 0.95) * 0.6)
+          : onFootMoving ? Math.round(Math.sin(p1.animTime * 11) * 0.65)
+            : 0;
+      ctx.translate(jx, jy);
+
+      // Shoulders / Red Santa suit collar
+      ctx.fillStyle = '#0b1020'; ctx.fillRect(4, 29, 28, 9);
+      ctx.fillStyle = '#c41822'; ctx.fillRect(5, 30, 26, 8);
+      ctx.fillStyle = '#e6222c'; ctx.fillRect(6, 30, 7, 5);
+      ctx.fillStyle = '#8f1018'; ctx.fillRect(24, 30, 7, 7);
+      ctx.fillStyle = '#ffd13b'; ctx.fillRect(8, 32, 2, 2); ctx.fillRect(26, 32, 2, 2);
+
+      // Ears
+      ctx.fillStyle = '#0b1020'; ctx.fillRect(6, 16, 3, 5); ctx.fillRect(27, 16, 3, 5);
+      ctx.fillStyle = '#f0b58e'; ctx.fillRect(7, 17, 2, 3);
+      ctx.fillStyle = '#d99a73'; ctx.fillRect(27, 17, 2, 3);
+
+      // Face / Head
+      ctx.fillStyle = '#0b1020'; ctx.fillRect(8, 12, 20, 14);
+      ctx.fillStyle = '#ffd4ae'; ctx.fillRect(9, 13, 18, 12);
+      ctx.fillStyle = '#e3a87f'; ctx.fillRect(9, 13, 18, 2); // hat brim shadow
+      ctx.fillStyle = '#ebb68d'; ctx.fillRect(24, 15, 3, 7); // cheek shading
+      ctx.fillStyle = '#f78d9c'; ctx.fillRect(10, 19, 4, 2); ctx.fillRect(22, 19, 4, 2); // rosy cheeks
+
+      // Cartoon battle-scuff shiner when battered (<= 2 hearts)
+      if (dmg >= 2) {
+        ctx.fillStyle = '#5b4b8a'; ctx.fillRect(10, 18, 5, 2);
+        ctx.fillStyle = '#7c63a8'; ctx.fillRect(11, 19, 3, 1);
+      }
+
+      // Full fluffy white Santa beard
+      ctx.fillStyle = '#0b1020';
+      ctx.fillRect(7, 20, 22, 8);
+      ctx.fillRect(9, 27, 18, 5);
+      ctx.fillRect(12, 31, 12, 3);
+      ctx.fillRect(15, 33, 6, 2);
+
+      ctx.fillStyle = '#f5f8ff';
+      ctx.fillRect(8, 20, 20, 7);
+      ctx.fillRect(10, 26, 16, 5);
+      ctx.fillRect(13, 30, 10, 3);
+      ctx.fillRect(16, 32, 4, 2);
+
+      // Beard shading tufts for 16-bit volume
+      ctx.fillStyle = '#c8d6eb';
+      ctx.fillRect(8, 24, 3, 3); ctx.fillRect(25, 24, 3, 3);
+      ctx.fillRect(10, 29, 3, 2); ctx.fillRect(23, 29, 3, 2);
+      ctx.fillRect(13, 31, 10, 1); ctx.fillRect(16, 33, 4, 1);
+      ctx.fillStyle = '#dce6f5';
+      ctx.fillRect(14, 28, 8, 2);
+      if (dmg >= 2) {
+        // Scruffy beard notch when beat up
+        ctx.fillStyle = '#0b1020';
+        ctx.fillRect(10, 27, 1, 2);
+        ctx.fillRect(24, 26, 1, 2);
+      }
+
+      // Reactive Doom mouth inside beard
+      if (isDead) {
+        ctx.fillStyle = '#2b0d14'; ctx.fillRect(14, 24, 8, 3);
+        ctx.fillStyle = '#0b1020'; ctx.fillRect(18, 26, 5, 4);
+        ctx.fillStyle = '#ff6680'; ctx.fillRect(19, 26, 3, 3);
+      } else if (isOuch) {
+        ctx.fillStyle = '#0b1020'; ctx.fillRect(14, 23, 8, 6);
+        ctx.fillStyle = '#4f101b'; ctx.fillRect(15, 24, 6, 4);
+        ctx.fillStyle = '#ff5c72'; ctx.fillRect(16, 26, 4, 2);
+      } else if (isGrin) {
+        // Classic Doom evil grin!
+        ctx.fillStyle = '#0b1020';
+        ctx.fillRect(12, 23, 12, 4);
+        ctx.fillRect(11, 22, 2, 2);
+        ctx.fillRect(23, 22, 2, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(13, 24, 10, 2);
+        ctx.fillStyle = '#ffe999';
+        ctx.fillRect(14, 24, 2, 1);
+      } else if (isRage || this.wantedStars >= 4) {
+        // Classic Doom chaingun gritted teeth!
+        ctx.fillStyle = '#0b1020'; ctx.fillRect(12, 23, 12, 5);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(13, 24, 10, 3);
+        ctx.fillStyle = '#6e222e';
+        ctx.fillRect(15, 24, 1, 3); ctx.fillRect(18, 24, 1, 3); ctx.fillRect(21, 24, 1, 3);
+        ctx.fillStyle = 'rgba(11, 16, 32, 0.45)';
+        ctx.fillRect(13, 25, 10, 1);
+      } else if (dmg >= 2) {
+        // Gritty battered scowl
+        ctx.fillStyle = '#3b121b'; ctx.fillRect(14, 24, 8, 3);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(15, 24, 6, 1);
+        ctx.fillStyle = '#3b121b'; ctx.fillRect(19, 24, 1, 1);
+      } else {
+        // Jolly tough smirk
+        ctx.fillStyle = '#591a24'; ctx.fillRect(15, 24, 6, 2);
+        ctx.fillStyle = '#f78d9c'; ctx.fillRect(16, 25, 4, 1);
+      }
+
+      // Swooping Santa mustache + rosy nose
+      ctx.fillStyle = '#b9c9e3';
+      ctx.fillRect(10, 22, 7, 2); ctx.fillRect(19, 22, 7, 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(11, 21, 6, 2); ctx.fillRect(19, 21, 6, 2); ctx.fillRect(16, 21, 4, 2);
+      ctx.fillRect(9, 22, 2, 1); ctx.fillRect(25, 22, 2, 1);
+
+      ctx.fillStyle = '#d16358'; ctx.fillRect(16, 20, 4, 1);
+      ctx.fillStyle = '#ff8c7a'; ctx.fillRect(16, 18, 4, 2);
+      ctx.fillStyle = '#ffe8e0'; ctx.fillRect(17, 18, 1, 1);
+
+      // Doom-style glancing eyes (tracks steering/movement or scans left-center-right!)
+      const vxMove = car ? car.vx : (p1 ? p1.vx : 0);
+      let lookX = 0;
+      if (Math.abs(vxMove) > 30) lookX = vxMove < 0 ? -1 : 1;
+      else {
+        const scanSeq = [0, 0, -1, 0, 0, 1, 0];
+        lookX = scanSeq[Math.floor(this.tick / 55) % scanSeq.length];
+      }
+      const blinking = !isDead && !isOuch && !isRage && !isShades && (this.tick % 210 >= 205);
+
+      if (isDead) {
+        // Classic X_X eyes
+        ctx.fillStyle = '#0b1020';
+        for (let k = 0; k < 4; k++) {
+          ctx.fillRect(11 + k, 15 + k, 1, 1); ctx.fillRect(14 - k, 15 + k, 1, 1);
+          ctx.fillRect(21 + k, 15 + k, 1, 1); ctx.fillRect(24 - k, 15 + k, 1, 1);
+        }
+        ctx.fillStyle = '#ff4d5a';
+        ctx.fillRect(12, 16, 2, 2); ctx.fillRect(22, 16, 2, 2);
+      } else if (isShades) {
+        // Deal-With-It turbo drift / stunt shades!
+        ctx.fillStyle = '#0b1020';
+        ctx.fillRect(8, 16, 2, 1); ctx.fillRect(26, 16, 2, 1);
+        ctx.fillRect(10, 15, 7, 4); ctx.fillRect(17, 16, 2, 1); ctx.fillRect(19, 15, 7, 4);
+        ctx.fillStyle = '#18243d';
+        ctx.fillRect(11, 16, 5, 2); ctx.fillRect(20, 16, 5, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(11, 16, 1, 1); ctx.fillRect(12, 17, 1, 1);
+        ctx.fillRect(20, 16, 1, 1); ctx.fillRect(21, 17, 1, 1);
+        ctx.fillStyle = '#6be6ff';
+        ctx.fillRect(13, 16, 1, 1); ctx.fillRect(22, 16, 1, 1);
+      } else if (blinking) {
+        ctx.fillStyle = '#0b1020';
+        ctx.fillRect(11, 17, 4, 1); ctx.fillRect(21, 17, 4, 1);
+      } else if (isOuch) {
+        ctx.fillStyle = '#0b1020'; ctx.fillRect(10, 14, 6, 5); ctx.fillRect(20, 14, 6, 5);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(11, 15, 4, 3); ctx.fillRect(21, 15, 4, 3);
+        ctx.fillStyle = '#0b1020'; ctx.fillRect(12, 16, 2, 1); ctx.fillRect(22, 16, 2, 1);
+      } else {
+        const eyeY = isCritical ? 15 : 16;
+        const eyeH = isCritical ? 4 : 3;
+        ctx.fillStyle = '#c98c66'; ctx.fillRect(11, eyeY - 1, 4, 1); ctx.fillRect(21, eyeY - 1, 4, 1);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(11, eyeY, 4, eyeH); ctx.fillRect(21, eyeY, 4, eyeH);
+        const pxL = clamp(12 + lookX, 11, 13);
+        const pxR = clamp(22 + lookX, 21, 23);
+        ctx.fillStyle = '#0b1020';
+        ctx.fillRect(pxL, eyeY + (isCritical ? 1 : 0), 2, 2);
+        ctx.fillRect(pxR, eyeY + (isCritical ? 1 : 0), 2, 2);
+        if (isRage) {
+          ctx.fillStyle = '#6be6ff';
+          ctx.fillRect(pxL, eyeY, 1, 1); ctx.fillRect(pxR, eyeY, 1, 1);
+        }
+      }
+
+      // Expressive bushy white eyebrows
+      ctx.fillStyle = '#ffffff';
+      if (isRage || this.wantedStars >= 2 || (dmg >= 1 && !isGrin && !isOuch && !isCritical)) {
+        // V-shaped Doom battle scowl!
+        ctx.fillRect(10, 14, 3, 2); ctx.fillRect(13, 15, 3, 1);
+        ctx.fillRect(23, 14, 3, 2); ctx.fillRect(20, 15, 3, 1);
+      } else if (isOuch || isCritical) {
+        ctx.fillRect(10, 13, 5, 2); ctx.fillRect(21, 13, 5, 2);
+      } else if (isGrin) {
+        ctx.fillRect(10, 14, 5, 2); ctx.fillRect(21, 13, 5, 2);
+      } else {
+        ctx.fillRect(10, 14, 5, 2); ctx.fillRect(21, 14, 5, 2);
+        ctx.fillStyle = '#b8cae6';
+        ctx.fillRect(10, 15, 5, 1); ctx.fillRect(21, 15, 5, 1);
+      }
+
+      // Classic red Santa hat + dangling pom-pom (crooked when battered!)
+      const hs = dmg >= 2 ? 1 : 0;
+      ctx.fillStyle = '#0b1020';
+      ctx.fillRect(12 + hs, 1, 14, 4);
+      ctx.fillRect(8 + hs, 3, 20, 6);
+      ctx.fillRect(25, 4, 6, 5);
+      ctx.fillRect(27, 6, 6, 5);
+
+      ctx.fillStyle = '#d92128';
+      ctx.fillRect(13 + hs, 2, 12, 3);
+      ctx.fillRect(9 + hs, 4, 18, 5);
+      ctx.fillRect(25, 5, 5, 4);
+      ctx.fillRect(28, 7, 4, 3);
+      ctx.fillStyle = '#ff4757';
+      ctx.fillRect(13 + hs, 2, 5, 2);
+      ctx.fillRect(10 + hs, 4, 5, 3);
+      ctx.fillStyle = '#9e121b';
+      ctx.fillRect(23 + hs, 4, 4, 4);
+
+      // Fluffy white hat brim (sits cleanly above eyebrows)
+      ctx.fillStyle = '#0b1020'; ctx.fillRect(6, 7, 24, 6);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(7, 8, 22, 4);
+      ctx.fillStyle = '#c8d6eb'; ctx.fillRect(7, 11, 22, 1);
+
+      // Dangling pom-pom on right
+      ctx.fillStyle = '#0b1020'; ctx.fillRect(28, 8, 6, 6);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(29, 9, 4, 4);
+      ctx.fillStyle = '#c4d4eb'; ctx.fillRect(29, 12, 4, 1);
+
+      // Slapstick battle-damage props (Band-Aid, Snowball Splat, Sweat Drop)
+      if (dmg >= 1) {
+        // Band-Aid plaster on right cheek
+        ctx.fillStyle = '#8c5a2b'; ctx.fillRect(21, 19, 6, 3);
+        ctx.fillStyle = '#f5c989'; ctx.fillRect(22, 20, 4, 1);
+        ctx.fillStyle = '#d99d55'; ctx.fillRect(23, 20, 2, 1);
+      }
+      if (dmg >= 2) {
+        // Snowball splat stuck on hat brim!
+        ctx.fillStyle = '#7ec8ff'; ctx.fillRect(9, 6, 5, 4);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(10, 7, 3, 3); ctx.fillRect(11, 10, 2, 1);
+      }
+      if (!isDead && (isCritical || this.wantedStars >= 3)) {
+        // Animated sweat drop on temple
+        const swY = 13 + (Math.floor(this.tick / 12) % 3);
+        ctx.fillStyle = '#38b6ff'; ctx.fillRect(25, swY, 2, 3);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(25, swY, 1, 1);
+      }
+
+      ctx.restore();
+    }
+
     renderHUD(ctx) {
       const p1 = this.players[0];
-      ctx.fillStyle = 'rgba(8, 13, 26, 0.8)'; ctx.fillRect(6, 6, 152, 40);
-      ctx.strokeStyle = '#3c5488'; ctx.strokeRect(6.5, 6.5, 151, 39);
-      Font.draw(ctx, fmtCash(this.cash), 12, 10, '#3dff72', 1, 'left');
-      Font.draw(ctx, `TRIES:${this.strikesLeft}`, 152, 10, '#ffd13b', 1, 'right');
+      // DOOM-style reactive Santa portrait on far left of HUD bar
+      this.renderSantaAvatar(ctx, 6, 6, 40);
+
+      // Stats panel right beside Santa's portrait
+      ctx.fillStyle = 'rgba(8, 13, 26, 0.84)'; ctx.fillRect(46, 6, 178, 40);
+      ctx.strokeStyle = '#3c5488'; ctx.strokeRect(46.5, 6.5, 177, 39);
+      Font.draw(ctx, fmtCash(this.cash), 52, 10, '#3dff72', 1, 'left');
+      Font.draw(ctx, `TRIES:${this.strikesLeft}`, 218, 10, '#ffd13b', 1, 'right');
 
       if (p1) {
         for (let h = 0; h < p1.maxHearts; h++) {
           const spr = h < p1.hearts ? this.common.heart : this.common.heartEmpty;
           const img = spr && (spr.right || spr);
-          if (img) ctx.drawImage(img, 10 + h * 10, 22);
+          if (img) ctx.drawImage(img, 50 + h * 10, 22);
         }
         if (p1.car) {
-          Font.draw(ctx, p1.car.name, 66, 23, '#6be6ff', 1, 'left');
-          ctx.fillStyle = '#1f2d4d'; ctx.fillRect(12, 36, 138, 5);
+          Font.draw(ctx, p1.car.name, 105, 23, '#6be6ff', 1, 'left');
+          ctx.fillStyle = '#1f2d4d'; ctx.fillRect(52, 36, 166, 5);
           const hpF = clamp(p1.car.hp / p1.car.maxHp, 0, 1);
           ctx.fillStyle = hpF < 0.3 ? '#ff4d5a' : '#3dff72';
-          ctx.fillRect(12, 36, Math.round(138 * hpF), 5);
-        } else Font.draw(ctx, 'ON FOOT - [E/Y] CAR', 66, 23, '#b7c8ea', 1, 'left');
+          ctx.fillRect(52, 36, Math.round(166 * hpF), 5);
+        } else {
+          Font.draw(ctx, 'ON FOOT - [E/Y] CAR', 105, 23, '#b7c8ea', 1, 'left');
+          Font.draw(ctx, this.gamepadActive ? 'BLAST [X]  RADIO [LB]' : 'BLAST [F/X]  RADIO [R]', 52, 35, '#7c94bf', 1, 'left');
+        }
       }
 
       ctx.fillStyle = 'rgba(8, 13, 26, 0.8)'; ctx.fillRect(W - 142, 6, 136, this.mission ? 38 : 24);
@@ -1537,7 +1870,12 @@
       for (const c of this.cars) if (c.alive && c.aiCop) ctx.fillRect(rx + c.x * sc - 1.5, ry + c.y * sc - 1.5, 3, 3);
       if (p1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(rx + p1.x * sc - 2, ry + p1.y * sc - 2, 4, 4); }
 
-      if (this.radioTimer > 0) Font.draw(ctx, this.radioToast, W / 2, 12, '#6be6ff', 1, 'center', '#080e1c');
+      if (this.radioTimer > 0) {
+        const rw = Font.measure(this.radioToast, 1) + 14;
+        ctx.fillStyle = 'rgba(8, 13, 26, 0.86)'; ctx.fillRect(Math.round((W - rw) / 2), 50, rw, 13);
+        ctx.strokeStyle = '#6be6ff'; ctx.strokeRect(Math.round((W - rw) / 2) + 0.5, 50.5, rw - 1, 12);
+        Font.draw(ctx, this.radioToast, W / 2, 53, '#6be6ff', 1, 'center');
+      }
       else if (this.bannerTimer > 0 && this.state === 'playing') {
         const bw = Math.min(W - 36, Math.max(Font.measure(this.bannerText, 1) + 18, 170));
         ctx.fillStyle = 'rgba(8, 13, 26, 0.86)'; ctx.fillRect(Math.round((W - bw) / 2), H - 22, bw, 14);

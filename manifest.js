@@ -114,6 +114,16 @@
       thumb: 'art/day11.svg',
       players: '1-2P',
     },
+    12: {
+      id: 'tinsel-climb',
+      title: 'TINSEL CLIMB',
+      genre: 'ENDLESS VERTICAL PLATFORMER',
+      accent: '#6be6ff',
+      icon: 'SKY CLIMB',
+      path: 'games/day12-tinsel-climb/index.html',
+      thumb: 'art/day12.svg',
+      players: '1-2P',
+    },
   };
 
   const DAYS = [];

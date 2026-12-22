@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Xmas Arcade" />
+  <link rel="manifest" href="../../manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="../../steam-art/icon.png" />
+  <title>DAY 12: TINSEL CLIMB — Xmas Advent Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c1528'/%3E%3Cpolygon points='8,2 13,8 10,8 10,14 6,14 6,8 3,8' fill='%23ffd13b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="../../core/cabinet.css" />
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <script src="../../core/storage.js"></script>
+  <script src="../../core/font.js"></script>
+  <script src="../../core/audio.js"></script>
+  <script src="../../core/sprites.js"></script>
+  <script src="../../core/input.js"></script>
+  <script src="../../core/touch.js"></script>
+  <script src="../../core/shell.js"></script>
+  <script src="sprites.js"></script>
+  <script src="game.js"></script>
+  <script>
+    window.XmasShell.mount({
+      gameId: 'tinsel-climb',
+      title: 'TINSEL CLIMB',
+      subtitle: 'DAY 12 &bull; ENDLESS VERTICAL PLATFORMER &bull; 1P / 2P CO-OP',
+      touchPrimary: { action: 'stomp', label: 'STOMP', sub: 'DIVE' },
+      touchJump: { action: 'jump', label: 'JUMP', sub: '2X / WALL' },
+      mobileTip: 'Tap JUMP twice to double-jump, jump off side walls for WALL-KICKS, and tap STOMP to fast-fall &amp; bounce off baddies!',
+      deckStrip: [
+        ['STICK / D-PAD', 'Move'],
+        ['A / Y', 'Jump / 2X / Wall-Kick'],
+        ['B / X / &darr;', 'Stomp Dive'],
+        ['MENU', 'Pause'],
+        ['VIEW', 'Knit Weave'],
+        ['2P PAD', 'Press Start to Join'],
+      ],
+      cards: [
+        {
+          cls: 'p1',
+          title: 'P1 Santa Climber',
+          lines: [
+            'Move: <kbd>A</kbd> / <kbd>D</kbd> <em>(Solo also Arrows)</em> &bull; Stomp Dive: <kbd>S</kbd> / <kbd>F</kbd> / <kbd>X</kbd>',
+            'Jump, Double-Jump &amp; Wall-Kick: <kbd>Space</kbd> or <kbd>W</kbd> or <kbd>&uarr;</kbd>',
+            'Run fast and jump (or Wall-Kick!) for a <strong>SUPER FLIP JUMP</strong>!',
+          ],
+        },
+        {
+          cls: 'p2',
+          title: 'P2 Elf Vertical Co-op',
+          lines: [
+            'Move: <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> &bull; Jump / Wall-Kick: <kbd>&uarr;</kbd> / <kbd>R-Shift</kbd> / <kbd>K</kbd>',
+            'Stomp Dive: <kbd>&darr;</kbd> / <kbd>L</kbd> &bull; Press <kbd>K</kbd> or Pad 2 <strong>Start</strong> anytime to drop in!',
+            'Fall off while your partner climbs? You zoom right back up in a <strong>Snow-Bubble</strong>!',
+          ],
+        },
+        {
+          cls: 'tips',
+          title: 'Climb 5 Sky Biomes!',
+          lines: [
+            'Climb from <strong>Cozy Chimney</strong> &rarr; <strong>Giant Pine Tree</strong> &rarr; <strong>Toy Clockwork</strong> &rarr; <strong>Aurora Ice Spire</strong> &rarr; <strong>Starlight Orbit</strong>!',
+            'Skip 2+ floors in a single jump, hit <strong>Bouncy Wreaths</strong>, or stomp baddies to build massive <strong>COMBO</strong> multipliers!',
+          ],
+        },
+      ],
+      guide: {
+        goal: 'Climb endlessly upward outrunning the rising snowstorm! Chain wall-kicks, momentum super-jumps, bouncy wreaths, and enemy stomps across 5 vertical sky biomes!',
+        items: [
+          { icon: 'jetpack', color: '#ff4d5a', name: 'Peppermint Jetpack', desc: 'Rockets straight up through 15+ floors with candy-flame invincibility!' },
+          { icon: 'boots', color: '#ffd13b', name: 'Spring Boots', desc: 'Super-charges every jump and wall-kick with golden boot trails!' },
+          { icon: 'cocoa', color: '#ff9f43', name: 'Hot Cocoa Shield', desc: 'Blocks a baddie hit OR fires an Emergency Updraft if you fall off!' },
+          { icon: 'magnet', color: '#6be6ff', name: 'Star Magnet', desc: 'Pulls floating Golden Bells &amp; Candy Canes right to you!' },
+          { icon: 'pound', color: '#3dff72', name: 'Stomp Bounce', desc: 'Hold Down / Stomp in midair to drop fast &amp; bounce high off enemies!' },
+          { icon: 'star', color: '#ff77a8', name: 'Wall-Kicks & Combos', desc: 'Jump against either side wall to Wall-Kick &amp; refresh your Double Jump!' },
+        ],
+        controls: 'A/D: Move &bull; Space/W/A: Jump, Double-Jump &amp; Wall-Kick &bull; S/B: Stomp Dive!',
+      },
+      createGame(canvas, shell) {
+        return new window.TinselClimbGame(canvas, shell);
+      },
+    });
+  </script>
+</body>
+</html>

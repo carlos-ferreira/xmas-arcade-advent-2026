@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" width="240" height="160">
+  <defs>
+    <linearGradient id="sky12" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#070d24"/>
+      <stop offset="45%" stop-color="#142d5e"/>
+      <stop offset="82%" stop-color="#1f495c"/>
+      <stop offset="100%" stop-color="#3a1c26"/>
+    </linearGradient>
+    <linearGradient id="aurora12" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3dff72" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#3dff72" stop-opacity="0.55"/>
+      <stop offset="65%" stop-color="#6be6ff" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ff77a8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="160" fill="url(#sky12)"/>
+  <!-- Starfield & Aurora Ribbon -->
+  <path d="M22,28 Q80,6 130,30 T220,20 L220,44 Q165,58 120,38 T22,46 Z" fill="url(#aurora12)"/>
+  <g fill="#ffffff" opacity="0.85">
+    <circle cx="48" cy="14" r="1.4"/><circle cx="96" cy="10" r="1.8"/><circle cx="152" cy="16" r="1.3"/>
+    <circle cx="192" cy="12" r="1.7"/><circle cx="122" cy="24" r="1.1"/><circle cx="72" cy="36" r="1.2"/>
+  </g>
+  <circle cx="196" cy="28" r="10" fill="#ffe899" opacity="0.9"/>
+  <circle cx="200" cy="25" r="8.5" fill="#0d1b3f"/>
+
+  <!-- Left & Right Climbable Brick/Ice Tower Walls -->
+  <rect x="0" y="0" width="26" height="160" fill="#5c2824" stroke="#160a10" stroke-width="2"/>
+  <rect x="214" y="0" width="26" height="160" fill="#5c2824" stroke="#160a10" stroke-width="2"/>
+  <g fill="#7d3a32" opacity="0.7">
+    <rect x="2" y="10" width="20" height="8"/><rect x="2" y="28" width="20" height="8"/>
+    <rect x="2" y="46" width="20" height="8"/><rect x="2" y="64" width="20" height="8"/>
+    <rect x="2" y="82" width="20" height="8"/><rect x="2" y="100" width="20" height="8"/>
+    <rect x="2" y="118" width="20" height="8"/><rect x="2" y="136" width="20" height="8"/>
+    <rect x="218" y="16" width="20" height="8"/><rect x="218" y="34" width="20" height="8"/>
+    <rect x="218" y="52" width="20" height="8"/><rect x="218" y="70" width="20" height="8"/>
+    <rect x="218" y="88" width="20" height="8"/><rect x="218" y="106" width="20" height="8"/>
+    <rect x="218" y="124" width="20" height="8"/><rect x="218" y="142" width="20" height="8"/>
+  </g>
+  <rect x="22" y="0" width="4" height="160" fill="#a8e8ff" opacity="0.45"/>
+  <rect x="214" y="0" width="4" height="160" fill="#a8e8ff" opacity="0.45"/>
+
+  <!-- Ascending Festive Ledges & Bouncy Wreath -->
+  <g>
+    <rect x="38" y="134" width="70" height="8" rx="2" fill="#8a4b26" stroke="#10182b" stroke-width="1.5"/>
+    <rect x="38" y="132" width="70" height="4" rx="2" fill="#f7f8fc"/>
+
+    <rect x="132" y="110" width="66" height="8" rx="2" fill="#1b7a3d" stroke="#10182b" stroke-width="1.5"/>
+    <rect x="132" y="108" width="66" height="4" rx="2" fill="#3dff72"/>
+    <rect x="154" y="102" width="22" height="6" rx="2" fill="#ffd13b" stroke="#10182b" stroke-width="1.2"/>
+
+    <rect x="44" y="80" width="64" height="8" rx="2" fill="#38a9e0" stroke="#10182b" stroke-width="1.5"/>
+    <rect x="44" y="78" width="64" height="4" rx="2" fill="#ccf4ff"/>
+
+    <rect x="128" y="52" width="64" height="8" rx="2" fill="#b8242e" stroke="#10182b" stroke-width="1.5"/>
+    <rect x="128" y="50" width="64" height="4" rx="2" fill="#ffd13b"/>
+  </g>
+
+  <!-- Upward Sparkle / Jetpack Trail & Leaping Santa -->
+  <path d="M164,100 Q118,86 106,48" fill="none" stroke="#ffd13b" stroke-width="3" stroke-dasharray="5,4"/>
+  <path d="M166,102 Q122,89 110,50" fill="none" stroke="#6be6ff" stroke-width="2" stroke-dasharray="4,5"/>
+
+  <!-- Santa mid-air wall-kick / jetpack soar -->
+  <g transform="translate(106,42)">
+    <polygon points="-10,12 -16,24 -4,20" fill="#ff9f43"/>
+    <polygon points="-8,14 -12,21 -5,18" fill="#ffe866"/>
+    <rect x="-9" y="-2" width="18" height="14" rx="3" fill="#d92128" stroke="#0c1120" stroke-width="1.5"/>
+    <rect x="-9" y="5" width="18" height="3.5" fill="#141926"/>
+    <rect x="-3" y="4.5" width="6" height="4.5" fill="#ffd13b"/>
+    <circle cx="0" cy="-7" r="7" fill="#ffd5b8" stroke="#0c1120" stroke-width="1.3"/>
+    <path d="M-7,-5 Q0,4 7,-5 Z" fill="#ffffff"/>
+    <path d="M-8,-11 L2,-21 L9,-11 Z" fill="#d92128" stroke="#0c1120" stroke-width="1.2"/>
+    <rect x="-9" y="-12" width="18" height="3.5" rx="1.5" fill="#ffffff"/>
+    <circle cx="10" cy="-14" r="2.6" fill="#ffffff"/>
+  </g>
+
+  <!-- Floating Golden Bells -->
+  <circle cx="76" cy="64" r="4.5" fill="#ffd13b" stroke="#0c1120" stroke-width="1.2"/>
+  <circle cx="164" cy="36" r="4.5" fill="#ffd13b" stroke="#0c1120" stroke-width="1.2"/>
+
+  <!-- Title Badge -->
+  <rect x="28" y="114" width="184" height="36" rx="4" fill="#080c16" fill-opacity="0.92" stroke="#6be6ff" stroke-width="2"/>
+  <text x="120" y="131" text-anchor="middle" font-family="Courier New, monospace" font-weight="900" font-size="16" fill="#ffd13b" letter-spacing="2">TINSEL CLIMB</text>
+  <text x="120" y="143" text-anchor="middle" font-family="Courier New, monospace" font-weight="700" font-size="7.5" fill="#6be6ff" letter-spacing="1.2">ENDLESS VERTICAL PLATFORMER</text>
+</svg>
